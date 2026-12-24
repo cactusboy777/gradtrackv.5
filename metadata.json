@@ -1,0 +1,6 @@
+{
+  "name": "منصة مشاريع التخرج — معهد الجزيرة العالي",
+  "description": "منصة متابعة وإدارة مشاريع التخرج لطلاب وقادة الفرق والمشرفين الأكاديميين في معهد الجزيرة العالي (ELgazeera Institute).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
