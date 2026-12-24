@@ -1,0 +1,1 @@
+Get-Content F:\gradtrack-v.3-main\database\insert_new_users.sql | F:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe -u root gradtrack

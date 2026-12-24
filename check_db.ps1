@@ -1,0 +1,1 @@
+F:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe -u root gradtrack -e "SHOW TABLES; SELECT COUNT(*) AS users_count FROM users; SELECT COUNT(*) AS teams_count FROM teams;"
