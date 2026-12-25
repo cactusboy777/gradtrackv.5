@@ -5,7 +5,6 @@ import { useStore } from '../context/StoreContext';
 import {
   MAX_GROUP_MEMBERS,
   getNextApprovedMeeting,
-  getTeamById,
   getVisibleChatMessages,
   isFormerTeamMember,
   isStudentActive,
@@ -18,8 +17,8 @@ export function ChatPage() {
   const {
     state,
     effectiveUser,
-    activeTeamId,
-    setActiveTeamId,
+    activeConversationId,
+    setActiveConversationId,
     can,
     isPreviewMode,
     sendChatMessage,
@@ -35,36 +34,40 @@ export function ChatPage() {
 
   const canUseChat = can('chat.use');
   const canManageMembers = can('chat.manage_members');
-  const activeTeam = getTeamById(state, activeTeamId);
-  const chatMemberIds = activeTeam?.chatMemberIds ?? [];
-  const nextMeeting = useMemo(
-    () => getNextApprovedMeeting(state, activeTeamId, effectiveUser),
-    [state, activeTeamId, effectiveUser]
-  );
-  const isGroupFull = chatMemberIds.length >= MAX_GROUP_MEMBERS;
 
+  // Get all available conversations (teams the user has access to)
   const supervisedTeams =
     can('requests.manage') || isPreviewMode
       ? state.teams
-      : state.teams.filter((t) => t.id === activeTeamId);
+      : state.teams.filter((t) => t.id === activeConversationId);
 
+  // Get messages for the active conversation
   const teamMessages = useMemo(
-    () => getVisibleChatMessages(state, effectiveUser, activeTeamId),
-    [state, effectiveUser, activeTeamId]
+    () => getVisibleChatMessages(state, effectiveUser, activeConversationId),
+    [state, effectiveUser, activeConversationId]
   );
 
-  const groupMembers = useMemo(
-    () =>
-      chatMemberIds
-        .map((id) => state.users.find((p) => p.id === id))
-        .filter((p): p is NonNullable<typeof p> => Boolean(p)),
-    [chatMemberIds, state.users]
+  const nextMeeting = useMemo(
+    () => getNextApprovedMeeting(state, activeConversationId, effectiveUser),
+    [state, activeConversationId, effectiveUser]
   );
 
-  const codeSearchResults = useMemo(() => {
-    if (!codeQuery.trim()) return [];
-    return searchDirectoryByCode(state, codeQuery);
-  }, [state, codeQuery]);
+  // Build conversation list - show all teams the user can access
+  const conversations = useMemo(() => {
+    const teams = supervisedTeams;
+    return teams.map((t) => ({
+      id: t.id,
+      code: t.code,
+      title: t.title,
+      doctorId: t.doctorId,
+      leaderId: t.leaderId,
+      memberCount: t.chatMemberIds.length,
+      maxMembers: MAX_GROUP_MEMBERS,
+      unreadCount: 0, // Could be calculated from state.chatMessages
+    }));
+  }, [supervisedTeams]);
+
+  const isGroupFull = chatMemberIds.length >= MAX_GROUP_MEMBERS;
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -73,14 +76,14 @@ export function ChatPage() {
   if (!effectiveUser || !canUseChat) return null;
 
   const doctorName =
-    state.users.find((u) => u.id === activeTeam?.doctorId)?.name ?? 'د. خالد السيد';
+    state.users.find((u) => u.id === supervisedTeams[0]?.doctorId)?.name ?? 'د. Khalid السيد';
   const leaderName =
-    state.users.find((u) => u.id === activeTeam?.leaderId)?.name ?? 'غير معيّن';
+    state.users.find((u) => u.id === supervisedTeams[0]?.leaderId)?.name ?? 'غير معيّن';
 
   const handleSend = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (isPreviewMode || !messageInput.trim()) return;
-    const res = sendChatMessage(messageInput, activeTeamId);
+    const res = sendChatMessage(messageInput, activeConversationId);
     if (res.ok) {
       setMessageInput('');
     }
@@ -100,27 +103,28 @@ export function ChatPage() {
     const nonMemberMatch = matches.find((m) => !chatMemberIds.includes(m.id));
     if (!nonMemberMatch) {
       if (matches.length > 0) {
-        addChatMember(matches[0].id, activeTeamId);
+        addChatMember(matches[0].id, activeConversationId);
       } else {
-        addChatMember('not-found', activeTeamId);
+        addChatMember('not-found', activeConversationId);
       }
       return;
     }
-    const res = addChatMember(nonMemberMatch.id, activeTeamId);
+    const res = addChatMember(nonMemberMatch.id, activeConversationId);
     if (res.ok) setAddCodeInput('');
   };
 
   return (
     <div className="space-y-4">
+      {/* Conversations Selection Header */}
       {supervisedTeams.length > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE4EF] bg-white px-4 py-3 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
           <span className="text-xs font-bold text-[#5D6B82] dark:text-slate-300">
-            اختر مجموعة الفريق:
+            اختر المحادثة:
           </span>
           <select
-            aria-label="اختيار مجموعة الفريق"
-            value={activeTeamId}
-            onChange={(e) => setActiveTeamId(e.target.value)}
+            aria-label="اختيار محادثة"
+            value={activeConversationId}
+            onChange={(e) => setActiveConversationId(e.target.value)}
             className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-1.5 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
           >
             {supervisedTeams.map((t) => (
@@ -135,7 +139,7 @@ export function ChatPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Main WhatsApp-Style Chat Column */}
         <section
-          aria-label="المحادثة الجماعية للفريق"
+          aria-label="المحادثة الجماعية"
           className="flex h-[calc(100vh-13.5rem)] min-h-[480px] max-h-[680px] flex-col overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs lg:col-span-8 dark:border-[#24344D] dark:bg-[#131E32]"
         >
           {/* Chat Header */}
@@ -146,7 +150,7 @@ export function ChatPage() {
               </div>
               <div>
                 <h1 className="text-base font-extrabold text-[#14233A] dark:text-white">
-                  مجموعة مشروع {activeTeam?.code ?? ''} — {activeTeam?.title ?? ''}
+                  {supervisedTeams[0]?.code ?? ''} — {supervisedTeams[0]?.title ?? ''}
                 </h1>
                 <p className="text-xs text-[#5D6B82] dark:text-slate-400">
                   {doctorName}، قائد الفريق: {leaderName}، وأعضاء الفريق
@@ -164,7 +168,7 @@ export function ChatPage() {
 
           {/* Pinned Next Approved Meeting Link */}
           {nextMeeting && (
-            <div className="flex items-center justify-between gap-3 border-b border-[#DDE4EF] bg-[#F3F6FB] px-5 py-2.5 text-xs dark:border-[#24344D] dark:bg-[#0F1829]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#DDE4EF] bg-[#F3F6FB] px-5 py-2.5 text-xs dark-border-[#24344D] dark:bg-[#0F1829]">
               <div className="flex min-w-0 items-center gap-2 text-[#14233A] dark:text-slate-200">
                 <Calendar className="h-4 w-4 shrink-0 text-[#1F5FAE] dark:text-[#60A5FA]" aria-hidden="true" />
                 <span className="shrink-0 font-bold">الاجتماع القادم:</span>
@@ -192,12 +196,12 @@ export function ChatPage() {
           >
             {teamMessages.length === 0 ? (
               <div className="flex h-full items-center justify-center text-xs text-[#5D6B82] dark:text-slate-400">
-                لا توجد رسائل في مجموعة هذا الفريق بعد.
+                لا توجد رسائل في هذه المحادثة بعد.
               </div>
             ) : (
               teamMessages.map((msg) => {
                 const isMine = msg.senderId === effectiveUser.id;
-                const former = isFormerTeamMember(state, msg.senderId, activeTeamId);
+                const former = isFormerTeamMember(state, msg.senderId, activeConversationId);
                 return (
                   <div
                     key={msg.id}
@@ -272,9 +276,9 @@ export function ChatPage() {
           </form>
         </section>
 
-        {/* Group Members & Code Search Panel */}
+        {/* Conversation Panel & Members */}
         <aside
-          aria-label="أعضاء المجموعة"
+          aria-label="المحادثات والأعضاء"
           className="flex h-[calc(100vh-13.5rem)] min-h-[480px] max-h-[680px] flex-col overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs lg:col-span-4 dark:border-[#24344D] dark:bg-[#131E32]"
         >
           <div className="flex items-center justify-between border-b border-[#DDE4EF] px-4 py-3.5 dark:border-[#24344D]">
@@ -331,6 +335,39 @@ export function ChatPage() {
             )}
           </div>
 
+          {/* Conversations List */}
+          {supervisedTeams.length > 1 && (
+            <div className="space-y-3 p-4">
+              <p className="mb-2 text-xs font-bold text-[#5D6B82] dark:text-slate-400">
+                المحادثات المتاحة
+              </p>
+              <ul className="space-y-1">
+                {conversations.map((conv) => (
+                  <li
+                    key={conv.id}
+                    className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 px-3 py-2.5 dark:border-[#24344D] dark:bg-[#0F1829]"
+                    onClick={() => setActiveConversationId(conv.id)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[#14233A] dark:text-white">
+                        {conv.title}
+                      </p>
+                      <p className="tabular-nums text-[11px] text-[#5D6B82] dark:text-slate-400">
+                        كود: {conv.code}
+                      </p>
+                    </div>
+                    <span className="tabular-nums text-[10px] font-bold ${
+                      activeConversationId === conv.id ? 'bg-[#1F5FAE]' : 'bg-transparent'
+                    } text-[#1F5FAE] dark:text-[#60A5FA]">
+                      {conv.memberCount}/{conv.maxMembers}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Search Results Section */}
           {codeQuery.trim() ? (
             <div className="flex-1 overflow-y-auto p-3">
@@ -347,13 +384,13 @@ export function ChatPage() {
                     const isMember = chatMemberIds.includes(person.id);
                     const reservationConflict =
                       !isMember && (person.role === 'student' || person.role === 'leader')
-                        ? isStudentReservationActive(state, person, activeTeamId)
+                        ? isStudentReservationActive(state, person, activeConversationId)
                         : { kind: 'none' as const };
                     const isInAnotherTeam = reservationConflict.kind !== 'none';
                     return (
                       <li
                         key={person.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 px-3 py-2.5 dark:border-[#24344D] dark:bg-[#0F1829]"
+                        className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 px-3 py-2.5 dark:border-[#24344D] dark:bg-[#0F1829]"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-xs font-bold text-[#14233A] dark:text-white">
@@ -381,7 +418,7 @@ export function ChatPage() {
                             <button
                               type="button"
                               disabled={isPreviewMode}
-                              onClick={() => addChatMember(person.id, activeTeamId)}
+                              onClick={() => addChatMember(person.id, activeConversationId)}
                               className="inline-flex items-center gap-1 rounded-lg bg-[#1F5FAE] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#184c8e] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <UserPlus className="h-3 w-3" aria-hidden="true" />
@@ -414,10 +451,12 @@ export function ChatPage() {
           ) : (
             /* Current Group Members List */
             <ul className="flex-1 divide-y divide-[#DDE4EF] overflow-y-auto px-4 dark:divide-[#24344D]">
-              {groupMembers.map((member) => {
+              {chatMemberIds.map((memberId) => {
+                const member = state.users.find((u) => u.id === memberId);
+                if (!member) return null;
                 const isSelf = member.id === effectiveUser.id;
-                const isLeaderMember = member.id === activeTeam?.leaderId;
-                const isDoctorMember = member.id === activeTeam?.doctorId || member.role === 'doctor';
+                const isLeaderMember = member.id === supervisedTeams[0]?.leaderId;
+                const isDoctorMember = member.id === supervisedTeams[0]?.doctorId || member.role === 'doctor';
                 const isPendingActivation =
                   member.role === 'student' && !isStudentActive(member, state);
                 return (
@@ -468,7 +507,7 @@ export function ChatPage() {
           <div className="border-t border-[#DDE4EF] bg-[#F3F6FB]/70 px-4 py-2.5 text-center text-[11px] font-semibold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-400">
             {canManageMembers
               ? isGroupFull
-                ? `وصلت المجموعة إلى الحد الأقصى (${MAX_GROUP_MEMBERS} عضواً)`
+                ? `وصلت المجموعة إلى الحد الأقصى (${MAX_GROUP_MEMBERS} Memberاً)`
                 : (() => {
                     const rem = MAX_GROUP_MEMBERS - chatMemberIds.length;
                     if (rem === 1) return 'يمكنك إضافة عضو واحد إضافي';
@@ -482,11 +521,11 @@ export function ChatPage() {
         <ConfirmDialog
           open={Boolean(removeTarget)}
           title="تأكيد إزالة عضو من المجموعة"
-          message={`هل تريد إزالة "${removeTarget?.name ?? ''}" من مجموعة المحادثة الخاصة بالمشروع؟`}
+          message={`هل تريد إزالة "${removeTarget?.name ?? ''}" من مجموعة المحادثة؟`}
           confirmLabel="إزالة العضو"
           variant="danger"
           onConfirm={() => {
-            if (removeTarget) removeChatMember(removeTarget.id, activeTeamId);
+            if (removeTarget) removeChatMember(removeTarget.id, activeConversationId);
             setRemoveTarget(null);
           }}
           onCancel={() => setRemoveTarget(null)}

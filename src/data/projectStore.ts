@@ -237,6 +237,8 @@ export interface ProjectRegistration {
   doctorSignatureName?: string;
   reviewerName?: string;
   reviewNote?: string;
+  assistantDoctorId?: string;
+  assistantDoctorName?: string;
 }
 
 export interface LoginNotice {
@@ -3510,6 +3512,8 @@ export interface RegistrationSubmitPayload {
   projectName: string;
   specialization: SpecializationType;
   students: RegistrationStudentRow[];
+  assistantDoctorId?: string;
+  assistantDoctorName?: string;
 }
 
 export function submitProjectRegistrationAction(
@@ -3741,6 +3745,8 @@ export function submitProjectRegistrationAction(
     students: validatedRows,
     status: 'pending',
     submittedAt: today,
+    assistantDoctorId: payload.assistantDoctorId,
+    assistantDoctorName: payload.assistantDoctorName,
   };
 
   const nextRegistrations = existingReg

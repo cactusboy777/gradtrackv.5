@@ -45,6 +45,8 @@ export interface RegistrationFormValue {
   specialization: SpecializationType;
   projectNumber: string;
   students: RegistrationStudentRow[];
+  assistantDoctorId?: string;
+  assistantDoctorName?: string;
 }
 
 interface RegistrationFormSheetProps {
@@ -407,6 +409,42 @@ export function RegistrationFormSheet({
                 {fieldErrors.specialization}
               </p>
             )}
+            {/* طبيب إضافي / مساعد الدكتور */}
+            <div>
+              <label
+                htmlFor="reg-assistant-doctor"
+                className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
+              >
+                طبيب إضافي / مساعد
+              </label>
+              <select
+                id="reg-assistant-doctor"
+                disabled={readOnly}
+                value={value.assistantDoctorName}
+                onChange={(e) =>
+                  updateField('assistantDoctorName', e.target.value as string)
+                }
+                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:disabled:bg-[#0B1220] ${
+                  fieldErrors?.assistantDoctorName
+                    ? 'border-[#C8372D] dark:border-red-400'
+                    : 'border-[#DDE4EF] dark:border-[#24344D]'
+                }`}
+              >
+                <option value="">None</option>
+                {state.users
+                  .filter((u) => u.role === 'doctor')
+                  .map((u) => (
+                    <option key={u.id} value={u.name}>
+                      {u.name}
+                    </option>
+                  ))}
+              </select>
+              {fieldErrors?.assistantDoctorName && (
+                <p role="alert" className="mt-1 text-xs font-bold text-[#C8372D] dark:text-red-300">
+                  {fieldErrors.assistantDoctorName}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </section>

@@ -62,6 +62,8 @@ export function RegistrationPage() {
       specialization: SPECIALIZATION_OPTIONS[0],
       projectNumber: '',
       students: createEmptyRegistrationRows(effectiveUser),
+      assistantDoctorId: undefined,
+      assistantDoctorName: undefined,
     };
   });
 
@@ -74,6 +76,8 @@ export function RegistrationPage() {
         specialization: existingRegistration.specialization,
         projectNumber: existingRegistration.projectNumber,
         students: existingRegistration.students,
+        assistantDoctorId: existingRegistration.assistantDoctorId,
+        assistantDoctorName: existingRegistration.assistantDoctorName,
       });
     } else if (effectiveUser) {
       setFormValue({
@@ -82,6 +86,8 @@ export function RegistrationPage() {
         specialization: SPECIALIZATION_OPTIONS[0],
         projectNumber: '',
         students: createEmptyRegistrationRows(effectiveUser),
+        assistantDoctorId: undefined,
+        assistantDoctorName: undefined,
       });
     }
   }, [existingRegistration, effectiveUser, defaultDoctorName, team?.title]);
@@ -225,6 +231,8 @@ export function RegistrationPage() {
       coordinatorName: formValue.coordinatorName,
       projectName: formValue.projectName,
       specialization: formValue.specialization,
+      assistantDoctorId: formValue.assistantDoctorId,
+      assistantDoctorName: formValue.assistantDoctorName,
       students: formValue.students.map((r, idx) =>
         idx === 0
           ? {
