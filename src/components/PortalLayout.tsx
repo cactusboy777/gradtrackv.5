@@ -490,7 +490,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setConfirmResetOpen(true)}
               className="text-[11px] text-[#5D6B82]/70 underline-offset-2 hover:text-[#1F5FAE] hover:underline focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:text-slate-500 dark:hover:text-[#60A5FA]"
             >
-              إعادة ضبط البيانات التجريبية
+              تحديث البيانات من الخادم
             </button>
           </footer>
         </div>
@@ -532,10 +532,10 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
 
       <ConfirmDialog
         open={confirmResetOpen}
-        title="إعادة ضبط البيانات التجريبية"
-        message="سيتم مسح جميع التعديلات المحفوظة واستعادة المهام والتسليمات والاجتماعات الافتراضية. هل ترغب في المتابعة؟"
-        confirmLabel="إعادة الضبط"
-        variant="danger"
+        title="تحديث البيانات من الخادم"
+        message="سيتم جلب أحدث البيانات المحفوظة في قاعدة البيانات لتحديث الشاشة، دون مسح أو استبدال أي بيانات حقيقية."
+        confirmLabel="تحديث"
+        variant="primary"
         onConfirm={() => {
           setConfirmResetOpen(false);
           resetDemoData();

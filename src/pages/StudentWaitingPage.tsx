@@ -89,10 +89,13 @@ export function StudentWaitingPage() {
     ? state.registrations.find((r) => r.teamId === effectiveUser.teamId)
     : undefined;
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsRefreshing(true);
-    refreshStudentStatus();
-    window.setTimeout(() => setIsRefreshing(false), 180);
+    try {
+      await refreshStudentStatus();
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   return (

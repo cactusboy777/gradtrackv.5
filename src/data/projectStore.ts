@@ -293,6 +293,7 @@ export interface SubmissionItem {
   notes: string;
   submittedAt: string; // YYYY-MM-DD
   status: SubmissionStatus;
+  filePath?: string;
 }
 
 export interface SubmissionNotification {
@@ -1691,6 +1692,61 @@ export function validateAndRepairMembershipIntegrity(rawState: AppState): {
   return { state, newConflicts };
 }
 
+export function createEmptyAppState(): AppState {
+  return {
+    currentUserId: null,
+    rolePermissions: cloneDefaultRolePermissions(),
+    users: [],
+    teams: [],
+    tasks: [],
+    submissions: [],
+    notifications: [],
+    meetings: [],
+    feedbacks: [],
+    chatMessages: [],
+    requests: [],
+    registrations: [],
+    loginNotices: [],
+    reservations: [],
+    membershipHistory: [],
+    dataConflicts: [],
+    leaderNotices: [],
+    auditLogs: [],
+  };
+}
+
+export function buildReservationsFromRegistrations(
+  users: User[],
+  registrations: ProjectRegistration[]
+): StudentReservation[] {
+  const activeRegs = registrations
+    .filter((r) => r.status !== 'rejected')
+    .slice()
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+  const reservations: StudentReservation[] = [];
+  const seenCodes = new Set<string>();
+  for (const reg of activeRegs) {
+    for (const row of reg.students) {
+      const normCode = normalizeDigits(row.studentCode).trim().toLowerCase();
+      if (!normCode || seenCodes.has(normCode)) continue;
+      const matchedUser = users.find(
+        (u) => normalizeDigits(u.code).trim().toLowerCase() === normCode
+      );
+      if (!matchedUser) continue;
+      seenCodes.add(normCode);
+      reservations.push({
+        studentCode: matchedUser.code,
+        userId: matchedUser.id,
+        teamId: reg.teamId,
+        registrationId: reg.id,
+        projectName: reg.projectName,
+        reservedAt: reg.submittedAt,
+      });
+    }
+  }
+  return reservations;
+}
+
 export function loadPersistedState(): AppState {
   if (typeof window === 'undefined' || !window.localStorage) {
     return createSeedState();
@@ -1980,7 +2036,7 @@ export function transitionTaskStatusAction(
 export function createSubmissionAction(
   state: AppState,
   actor: User,
-  payload: { fileName: string; fileSizeLabel: string; notes: string }
+  payload: { fileName: string; fileSizeLabel: string; notes: string; filePath?: string }
 ): ActionResult {
   if (isInactiveStudent(actor, state)) {
     return { ok: false, error: 'حسابك غير مفعل بعد بانتظار اعتماد الدكتور لاستمارة المشروع.', state };
@@ -2009,6 +2065,7 @@ export function createSubmissionAction(
     notes,
     submittedAt: nowDate,
     status: 'under_review',
+    ...(payload.filePath ? { filePath: payload.filePath } : {}),
   };
 
   const newNotification: SubmissionNotification = {
@@ -4279,7 +4336,7 @@ export function adminResetPasswordAction(
   state: AppState,
   actor: User,
   userId: string,
-  tempPassword = 'EGI@2026Reset'
+  tempPassword: string
 ): ActionResult {
   const denied = ensureAdminActor(actor, state);
   if (denied) return denied;

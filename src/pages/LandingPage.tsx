@@ -138,15 +138,15 @@ export function LandingPage() {
           onClick={() => setConfirmResetOpen(true)}
           className="text-[11px] text-[#5D6B82]/70 hover:text-[#1F5FAE] hover:underline focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:text-slate-500 dark:hover:text-[#60A5FA]"
         >
-          إعادة ضبط البيانات التجريبية
+          تحديث البيانات من الخادم
         </button>
       </footer>
 
       <ConfirmDialog
         open={confirmResetOpen}
-        title="إعادة ضبط البيانات التجريبية"
-        message="سيتم مسح جميع التعديلات المحفوظة واستعادة البيانات الافتراضية للمنصة. هل تريد المتابعة؟"
-        confirmLabel="إعادة الضبط"
+        title="تحديث البيانات من الخادم"
+        message="سيتم تحديث البيانات المعروضة من قاعدة البيانات المباشرة دون مسح أي بيانات محفوظة. يرجى تسجيل الدخول أولاً لعرض بياناتك."
+        confirmLabel="تحديث"
         onConfirm={() => {
           setConfirmResetOpen(false);
           resetDemoData();

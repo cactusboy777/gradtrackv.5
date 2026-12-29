@@ -90,15 +90,15 @@ function registerAndApproveTeam1(baseState: AppState, studentCodes: string[] = [
   return dec.state;
 }
 
-test('seed accounts match 16 student-tier, 1 doctor, 1 admin and unactivated demo student', () => {
+test('seed accounts match 26 student-tier, 3 doctors, 1 admin and unactivated demo student', () => {
   const state = createSeedState();
   const studentTier = state.users.filter((u) => u.role === 'student' || u.role === 'leader');
   const doctors = state.users.filter((u) => u.role === 'doctor');
   const admins = state.users.filter((u) => u.role === 'admin');
   const youssef = state.users.find((u) => u.code === '20220102')!;
 
-  assert.equal(studentTier.length, 16);
-  assert.equal(doctors.length, 1);
+  assert.equal(studentTier.length, 26);
+  assert.equal(doctors.length, 3);
   assert.equal(admins.length, 1);
   assert.equal(state.teams[0].title, 'نظام إدارة مواعيد العيادات الذكي');
   assert.equal(state.teams[0].chatMemberIds.length, 9);
@@ -838,7 +838,7 @@ test('atomic leave request, open task unassignment, former member history, leade
     teamId: 'team-2',
     projectNumber: 'PRJ-2026-999',
     projectName: 'مشروع مكرر',
-    submittedAt: '2026-12-12',
+    submittedAt: '2099-12-12',
     students: createEmptyRegistrationRows(baseValid.users.find((u) => u.code === '20220115')!).map((row, idx) =>
       idx === 1
         ? {

@@ -63,6 +63,7 @@ interface RegistrationFormSheetProps {
   projectNameWarning?: string | null;
   fieldErrors?: {
     coordinatorName?: string;
+    assistantDoctorName?: string;
     projectName?: string;
     specialization?: string;
     rows?: Record<number, RegistrationRowErrors>;

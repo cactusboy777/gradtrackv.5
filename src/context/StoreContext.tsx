@@ -17,7 +17,6 @@ import {
   RegistrationSubmitPayload,
   RequestStatus,
   RolePermissionMap,
-  STORAGE_KEY,
   SpecializationType,
   StudentWaitingInfo,
   SubmissionStatus,
@@ -43,6 +42,7 @@ import {
   adminUpdateRegistrationAction,
   approveMeetingAction,
   can as canHelper,
+  createEmptyAppState,
   createFeedbackAction,
   createMeetingAction,
   createSubmissionAction,
@@ -53,29 +53,34 @@ import {
   getCurrentUser,
   getStudentWaitingInfo,
   isStudentActive as isStudentActiveHelper,
-  loadPersistedState,
-  loginWithRole,
-  logoutUser,
   markLeaderNoticeReadAction,
   markNotificationReadAction,
   moveStudentToTeamAction,
   needsLeaderRegistration,
-  normalizeAppStateArrays,
+  normalizeDigits,
   removeChatMemberAction,
   removeStudentFromTeamAction,
   requestLeaveTeamAction,
-  resetDemoDataAction,
   resolveTeamId,
   reviewSubmissionAction,
-  savePersistedState,
   sendChatMessageAction,
   submitProjectRegistrationAction,
   toggleFeedbackResolvedAction,
   transferTeamLeadershipAction,
   transitionTaskStatusAction,
-  validateAndRepairMembershipIntegrity,
 } from '../data/projectStore';
 import { getPortalHomePath } from '../utils/formatArabic';
+import { supabase } from '../utils/supabaseClient';
+import { computeAppStateDiff, isAppStateDiffEmpty } from '../data/supabaseMappers';
+import {
+  LIVE_SYNC_TABLES,
+  applyAppStateDiffToSupabase,
+  fetchUserProfileRow,
+  invokeAdminUsersFunction,
+  loadAppStateFromSupabase,
+  resolveLoginEmail,
+  uploadSubmissionFile,
+} from '../data/supabaseSync';
 
 export type ThemeMode = 'light' | 'dark';
 export type PreviewRole = Exclude<UserRole, 'admin'>;
@@ -88,6 +93,7 @@ export interface ToastMessage {
 
 interface StoreContextValue {
   state: AppState;
+  isLoading: boolean;
   currentUser: User | null;
   effectiveUser: User | null;
   previewRole: PreviewRole | null;
@@ -95,7 +101,7 @@ interface StoreContextValue {
   needsRegistration: boolean;
   isStudentActive: boolean;
   studentWaitingInfo: StudentWaitingInfo;
-  refreshStudentStatus: () => StudentWaitingInfo;
+  refreshStudentStatus: () => Promise<StudentWaitingInfo>;
   activeTeamId: string;
   setActiveTeamId: (teamId: string) => void;
   currentPath: string;
@@ -107,7 +113,7 @@ interface StoreContextValue {
   can: (permissionKey: PermissionKey) => boolean;
   startPreview: (role: PreviewRole) => void;
   stopPreview: () => void;
-  login: (role: UserRole, identifier?: string) => ActionResult;
+  login: (role: UserRole, identifier: string | undefined, password: string) => Promise<ActionResult>;
   logout: () => void;
   createTask: (payload: {
     teamId?: string;
@@ -122,7 +128,8 @@ interface StoreContextValue {
     fileName: string;
     fileSizeLabel: string;
     notes: string;
-  }) => ActionResult;
+    file?: File | null;
+  }) => Promise<ActionResult>;
   reviewSubmission: (
     submissionId: string,
     decision: Exclude<SubmissionStatus, 'under_review'>,
@@ -167,14 +174,14 @@ interface StoreContextValue {
     code: string;
     password: string;
     role: UserRole;
-  }) => ActionResult;
+  }) => Promise<ActionResult>;
   adminEditAccount: (
     userId: string,
     payload: { name: string; email: string; code: string }
-  ) => ActionResult;
+  ) => Promise<ActionResult>;
   adminChangeUserRole: (userId: string, newRole: UserRole) => ActionResult;
-  adminToggleAccountStatus: (userId: string) => ActionResult;
-  adminResetPassword: (userId: string) => ActionResult;
+  adminToggleAccountStatus: (userId: string) => Promise<ActionResult>;
+  adminResetPassword: (userId: string, newPassword: string) => Promise<ActionResult>;
   adminSaveRolePermissions: (nextMap: RolePermissionMap) => ActionResult;
   adminResetRolePermissions: () => ActionResult;
   adminSetUserPermissionOverride: (
@@ -212,7 +219,8 @@ function getInitialTheme(): ThemeMode {
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<AppState>(() => loadPersistedState());
+  const [state, setState] = useState<AppState>(() => createEmptyAppState());
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [currentPath, setCurrentPath] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname || '/' : '/'
   );
@@ -220,37 +228,162 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [previewRole, setPreviewRole] = useState<PreviewRole | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
-  const skipNextSaveRef = useRef(false);
+
+  const lastSyncedRef = useRef<AppState>(state);
+  const currentUserIdRef = useRef<string | null>(null);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingWritesRef = useRef(0);
+  const localVersionRef = useRef(0);
   const toastedConflictsRef = useRef<Set<string>>(new Set());
 
+  const showToast = useCallback((type: 'success' | 'error' | 'info', text: string) => {
+    setToast({ id: Date.now(), type, text });
+  }, []);
+
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  // Initial session restore
   useEffect(() => {
-    if (skipNextSaveRef.current) {
-      skipNextSaveRef.current = false;
-      return;
-    }
-    savePersistedState(state);
-  }, [state]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const session = data.session;
+        if (session?.user) {
+          const profileRow = await fetchUserProfileRow(session.user.id);
+          if (!profileRow || profileRow.status === 'disabled') {
+            await supabase.auth.signOut();
+          } else {
+            const loaded = await loadAppStateFromSupabase(session.user.id);
+            if (!cancelled) {
+              loaded.currentUserId = session.user.id;
+              currentUserIdRef.current = session.user.id;
+              lastSyncedRef.current = loaded;
+              setState(loaded);
+            }
+          }
+        }
+      } catch (err) {
+        console.error('[Supabase] initial session restore failed:', err);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        const empty = createEmptyAppState();
+        currentUserIdRef.current = null;
+        lastSyncedRef.current = empty;
+        setPreviewRole(null);
+        setSelectedTeamId('');
+        setState(empty);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      authSub.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Diff-sync local state changes to Supabase through a serialized write queue
+  const isPreviewMode = Boolean(
+    state.currentUserId &&
+      state.users.find((u) => u.id === state.currentUserId)?.role === 'admin' &&
+      previewRole
+  );
 
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== STORAGE_KEY || !e.newValue) return;
+    if (isLoading || !state.currentUserId || isPreviewMode) return;
+    const prev = lastSyncedRef.current;
+    if (prev === state) return;
+
+    if (prev.currentUserId !== state.currentUserId) {
+      lastSyncedRef.current = state;
+      currentUserIdRef.current = state.currentUserId;
+      return;
+    }
+
+    const diff = computeAppStateDiff(prev, state);
+    lastSyncedRef.current = state;
+    if (isAppStateDiffEmpty(diff)) return;
+
+    const userId = state.currentUserId;
+    pendingWritesRef.current += 1;
+    localVersionRef.current += 1;
+
+    writeQueueRef.current = writeQueueRef.current
+      .catch(() => undefined)
+      .then(() => applyAppStateDiffToSupabase(diff))
+      .catch(async (err: unknown) => {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('[Supabase] sync failed:', message);
+        // Roll back only if no newer local writes were queued meanwhile
+        if (pendingWritesRef.current <= 1) {
+          try {
+            const fresh = await loadAppStateFromSupabase(userId);
+            if (pendingWritesRef.current <= 1) {
+              fresh.currentUserId = userId;
+              lastSyncedRef.current = fresh;
+              setState(fresh);
+            }
+          } catch {
+            // keep current local state if rollback refetch also fails
+          }
+        }
+        showToast('error', `تعذر حفظ التعديل على الخادم: ${message}`);
+      })
+      .finally(() => {
+        pendingWritesRef.current -= 1;
+      });
+  }, [state, isLoading, isPreviewMode, showToast]);
+
+  // Realtime subscriptions -> debounced refetch when other clients change data
+  const liveUserId = isLoading ? null : state.currentUserId;
+  useEffect(() => {
+    if (!liveUserId) return;
+
+    let timer: number | null = null;
+    let disposed = false;
+
+    const refetchIfIdle = async () => {
+      if (disposed) return;
+      if (pendingWritesRef.current > 0) {
+        timer = window.setTimeout(() => void refetchIfIdle(), 500);
+        return;
+      }
+      const versionAtStart = localVersionRef.current;
       try {
-        const incoming = JSON.parse(e.newValue) as AppState;
-        if (!incoming || !Array.isArray(incoming.users) || !Array.isArray(incoming.teams)) return;
-        const normalized = normalizeAppStateArrays(incoming);
-        const { state: repaired } = validateAndRepairMembershipIntegrity(normalized);
-        skipNextSaveRef.current = true;
-        setState((prev) => ({
-          ...repaired,
-          currentUserId: prev.currentUserId,
-        }));
+        const fresh = await loadAppStateFromSupabase(liveUserId);
+        if (disposed) return;
+        if (pendingWritesRef.current > 0 || localVersionRef.current !== versionAtStart) return;
+        fresh.currentUserId = liveUserId;
+        lastSyncedRef.current = fresh;
+        setState(fresh);
       } catch {
-        // ignore malformed storage sync event
+        // Ignore transient network errors on background realtime refresh
       }
     };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+
+    const scheduleRefetch = () => {
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => void refetchIfIdle(), 350);
+    };
+
+    const channel = supabase.channel('gradtrack-live-changes');
+    for (const table of LIVE_SYNC_TABLES) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleRefetch);
+    }
+    channel.subscribe();
+
+    return () => {
+      disposed = true;
+      if (timer !== null) window.clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [liveUserId]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -276,12 +409,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const showToast = useCallback((type: 'success' | 'error' | 'info', text: string) => {
-    setToast({ id: Date.now(), type, text });
-  }, []);
-
-  const dismissToast = useCallback(() => setToast(null), []);
-
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
   }, []);
@@ -299,8 +426,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const currentUser = useMemo(() => getCurrentUser(state), [state]);
-
-  const isPreviewMode = Boolean(currentUser && currentUser.role === 'admin' && previewRole);
 
   const effectiveUser = useMemo(() => {
     if (!currentUser) return null;
@@ -354,7 +479,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const runAction = useCallback(
     (res: ActionResult, successMessage?: string): ActionResult => {
       if (res.ok) {
-        savePersistedState(res.state);
         setState(res.state);
         if (successMessage) showToast('success', successMessage);
       } else if (res.error) {
@@ -365,13 +489,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [showToast]
   );
 
-  const getLatestMergedState = useCallback((): AppState => {
-    if (typeof window === 'undefined' || !window.localStorage?.getItem(STORAGE_KEY)) {
-      return state;
-    }
-    const fresh = loadPersistedState();
-    return state.currentUserId ? { ...fresh, currentUserId: state.currentUserId } : fresh;
-  }, [state]);
+  const getLatestMergedState = useCallback((): AppState => state, [state]);
 
   useEffect(() => {
     if (!effectiveUser || (effectiveUser.role !== 'doctor' && effectiveUser.role !== 'admin')) {
@@ -402,7 +520,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (role: PreviewRole) => {
       if (!currentUser || currentUser.role !== 'admin') return;
       setPreviewRole(role);
-      setSelectedTeamId(state.teams[0]?.id ?? 'team-1');
+      setSelectedTeamId(state.teams[0]?.id ?? '');
       if (role === 'student') {
         const sampleId = PORTAL_CREDENTIALS.student.userId;
         const sampleStudent =
@@ -423,61 +541,135 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     navigate('/admin', true);
   }, [navigate]);
 
-  const refreshStudentStatus = useCallback((): StudentWaitingInfo => {
-    const fresh = loadPersistedState();
-    const mergedState: AppState = state.currentUserId
-      ? { ...fresh, currentUserId: state.currentUserId }
-      : fresh;
-    setState(mergedState);
-    const subjectId = isPreviewMode && effectiveUser ? effectiveUser.id : mergedState.currentUserId;
-    const subjectUser = mergedState.users.find((u) => u.id === subjectId) ?? null;
-    const active = isStudentActiveHelper(subjectUser, mergedState);
-    const info = getStudentWaitingInfo(subjectUser, mergedState);
-    if (subjectUser?.role === 'student') {
-      if (active) {
-        showToast('success', info.message);
-        navigate('/student', true);
-      } else {
-        showToast('info', info.message);
+  const refreshStudentStatus = useCallback(async (): Promise<StudentWaitingInfo> => {
+    const userId = currentUserIdRef.current;
+    if (!userId) return studentWaitingInfo;
+    try {
+      const fresh = await loadAppStateFromSupabase(userId);
+      fresh.currentUserId = userId;
+      lastSyncedRef.current = fresh;
+      setState(fresh);
+      const subjectUser = fresh.users.find((u) => u.id === userId) ?? null;
+      const active = isStudentActiveHelper(subjectUser, fresh);
+      const info = getStudentWaitingInfo(subjectUser, fresh);
+      if (subjectUser?.role === 'student') {
+        if (active) {
+          showToast('success', info.message);
+          navigate('/student', true);
+        } else {
+          showToast('info', info.message);
+        }
       }
+      return info;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'تعذر تحديث الحالة من الخادم.';
+      showToast('error', message);
+      return studentWaitingInfo;
     }
-    return info;
-  }, [state.currentUserId, isPreviewMode, effectiveUser, showToast, navigate]);
+  }, [navigate, showToast, studentWaitingInfo]);
 
   const login = useCallback(
-    (role: UserRole, identifier?: string) => {
-      const res = loginWithRole(state, role, identifier);
-      if (res.ok) {
+    async (role: UserRole, identifier: string | undefined, password: string): Promise<ActionResult> => {
+      const trimmedId = normalizeDigits(identifier ?? '').trim();
+      if (!trimmedId) {
+        const error = 'يرجى إدخال البريد الجامعي أو الكود الأكاديمي.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      if (!password) {
+        const error = 'يرجى إدخال كلمة المرور.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+
+      try {
+        const candidates: string[] = [];
+        const resolved = await resolveLoginEmail(trimmedId);
+        if (resolved) candidates.push(resolved.toLowerCase());
+        if (!trimmedId.includes('@')) {
+          const patternEmail = `${trimmedId.toLowerCase()}@gazeera.edu.eg`;
+          if (!candidates.includes(patternEmail)) candidates.push(patternEmail);
+        }
+
+        let authUserId: string | null = null;
+        let lastAuthError: string | null = null;
+        for (const email of candidates) {
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          if (!error && data.user) {
+            authUserId = data.user.id;
+            break;
+          }
+          lastAuthError = error?.message ?? null;
+        }
+
+        if (!authUserId) {
+          console.warn('[Supabase] signIn failed:', lastAuthError);
+          const error = 'البريد الإلكتروني/الكود أو كلمة المرور غير صحيحة.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+
+        const profileRow = await fetchUserProfileRow(authUserId);
+        if (!profileRow) {
+          await supabase.auth.signOut();
+          const error = 'الملف الشخصي لهذا الحساب غير موجود. يرجى مراجعة إدارة المنصة.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+        if (profileRow.status === 'disabled') {
+          await supabase.auth.signOut();
+          const error = 'الحساب معطّل. يرجى مراجعة إدارة المنصة.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+        if (String(profileRow.role) !== role) {
+          await supabase.auth.signOut();
+          const error = 'هذا الحساب مسجل بدور مختلف، يرجى الدخول من بوابة الدور الصحيح.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+
+        const loaded = await loadAppStateFromSupabase(authUserId);
+        loaded.currentUserId = authUserId;
+        currentUserIdRef.current = authUserId;
+        lastSyncedRef.current = loaded;
         setPreviewRole(null);
         setSelectedTeamId('');
         setToast(null);
-        setState(res.state);
-        const loggedUser = getCurrentUser(res.state);
-        if (loggedUser && needsLeaderRegistration(res.state, loggedUser)) {
+        setState(loaded);
+
+        const loggedUser = loaded.users.find((u) => u.id === authUserId) ?? null;
+        if (loggedUser && needsLeaderRegistration(loaded, loggedUser)) {
           navigate('/leader/registration', true);
         } else if (
           loggedUser &&
           loggedUser.role === 'student' &&
-          !isStudentActiveHelper(loggedUser, res.state)
+          !isStudentActiveHelper(loggedUser, loaded)
         ) {
           navigate('/student/waiting', true);
         } else {
           navigate(getPortalHomePath(role), true);
         }
-      } else if (res.error) {
-        showToast('error', res.error);
+        return { ok: true, state: loaded };
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'تعذر تسجيل الدخول. حاول مرة أخرى.';
+        showToast('error', error);
+        return { ok: false, error, state };
       }
-      return res;
     },
-    [state, navigate, showToast]
+    [navigate, showToast, state]
   );
 
   const logout = useCallback(() => {
+    const empty = createEmptyAppState();
+    currentUserIdRef.current = null;
+    lastSyncedRef.current = empty;
     setPreviewRole(null);
     setSelectedTeamId('');
     setToast(null);
-    setState((prev) => logoutUser(prev));
+    setState(empty);
     navigate('/', true);
+    void supabase.auth.signOut().catch(() => undefined);
   }, [navigate]);
 
   const createTask = useCallback(
@@ -514,16 +706,48 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const createSubmission = useCallback(
-    (payload: { fileName: string; fileSizeLabel: string; notes: string }) => {
+    async (payload: {
+      fileName: string;
+      fileSizeLabel: string;
+      notes: string;
+      file?: File | null;
+    }): Promise<ActionResult> => {
       const blocked = blockIfPreview();
       if (blocked) return blocked;
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
-      return runAction(
-        createSubmissionAction(state, currentUser, payload),
-        'تم إرسال التسليم بنجاح وإشعار المشرف وقائد الفريق.'
-      );
+
+      let res = createSubmissionAction(state, currentUser, payload);
+      if (!res.ok) return runAction(res);
+
+      if (payload.file) {
+        const prevIds = new Set(state.submissions.map((s) => s.id));
+        const created = res.state.submissions.find((s) => !prevIds.has(s.id));
+        if (!created) {
+          const error = 'تعذر تحديد سجل التسليم لرفع الملف.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+        try {
+          const filePath = await uploadSubmissionFile(created.teamId, created.id, payload.file);
+          res = {
+            ...res,
+            state: {
+              ...res.state,
+              submissions: res.state.submissions.map((s) =>
+                s.id === created.id ? { ...s, filePath } : s
+              ),
+            },
+          };
+        } catch (err) {
+          const error = err instanceof Error ? err.message : 'فشل رفع الملف إلى مساحة التخزين.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+      }
+
+      return runAction(res, 'تم إرسال التسليم بنجاح وإشعار المشرف وقائد الفريق.');
     },
-    [blockIfPreview, state, currentUser, runAction]
+    [blockIfPreview, state, currentUser, runAction, showToast]
   );
 
   const reviewSubmission = useCallback(
@@ -694,13 +918,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
       const latest = getLatestMergedState();
       const actor = latest.users.find((u) => u.id === currentUser.id) ?? currentUser;
-      const res = submitProjectRegistrationAction(latest, actor, payload);
-      if (!res.ok && res.state !== state) {
-        // Sync local state with latest store state if another leader updated it concurrently
-        setState(res.state);
-      }
       return runAction(
-        res,
+        submitProjectRegistrationAction(latest, actor, payload),
         'تم إرسال استمارة تسجيل بحث التخرج بنجاح وإحالتها للمشرف الأكاديمي.'
       );
     },
@@ -789,21 +1008,86 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [isPreviewMode, currentUser]
   );
 
-  // Admin Bound Actions
+  // Admin Bound Actions (account creation/password/email/ban go through admin-users Edge Function)
   const adminCreateAccount = useCallback(
-    (payload: { name: string; email: string; code: string; password: string; role: UserRole }) => {
+    async (payload: {
+      name: string;
+      email: string;
+      code: string;
+      password: string;
+      role: UserRole;
+    }): Promise<ActionResult> => {
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
-      return runAction(adminCreateAccountAction(state, currentUser, payload), 'تم إنشاء الحساب وتسجيله في سجل التدقيق.');
+      const local = adminCreateAccountAction(state, currentUser, payload);
+      if (!local.ok) return runAction(local);
+
+      try {
+        const created = await invokeAdminUsersFunction<{ userId: string }>({
+          action: 'create',
+          payload: {
+            email: payload.email.trim().toLowerCase(),
+            password: payload.password,
+            name: payload.name.trim(),
+            code: normalizeDigits(payload.code).trim(),
+            role: payload.role,
+          },
+        });
+        const tempUser = local.state.users.find((u) => !state.users.some((su) => su.id === u.id));
+        const realId = created.userId;
+        const nextState: AppState = {
+          ...local.state,
+          users: local.state.users.map((u) =>
+            tempUser && u.id === tempUser.id ? { ...u, id: realId, password: '' } : { ...u, password: '' }
+          ),
+          auditLogs: local.state.auditLogs.map((a) =>
+            tempUser && a.targetUserId === tempUser.id ? { ...a, targetUserId: realId } : a
+          ),
+        };
+        return runAction(
+          { ...local, state: nextState },
+          'تم إنشاء الحساب في نظام الدخول وتسجيله في سجل التدقيق.'
+        );
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'تعذر إنشاء الحساب في خادم الدخول.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
     },
-    [state, currentUser, runAction]
+    [state, currentUser, runAction, showToast]
   );
 
   const adminEditAccount = useCallback(
-    (userId: string, payload: { name: string; email: string; code: string }) => {
+    async (
+      userId: string,
+      payload: { name: string; email: string; code: string }
+    ): Promise<ActionResult> => {
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
-      return runAction(adminEditAccountAction(state, currentUser, userId, payload), 'تم تحديث بيانات الحساب.');
+      const local = adminEditAccountAction(state, currentUser, userId, payload);
+      if (!local.ok) return runAction(local);
+
+      try {
+        await invokeAdminUsersFunction({
+          action: 'update_email',
+          payload: {
+            userId,
+            email: payload.email.trim().toLowerCase(),
+            name: payload.name.trim(),
+            code: normalizeDigits(payload.code).trim(),
+          },
+        });
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'تعذر تحديث بيانات الدخول.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+
+      const cleanState: AppState = {
+        ...local.state,
+        users: local.state.users.map((u) => ({ ...u, password: '' })),
+      };
+      return runAction({ ...local, state: cleanState }, 'تم تحديث بيانات الحساب.');
     },
-    [state, currentUser, runAction]
+    [state, currentUser, runAction, showToast]
   );
 
   const adminChangeUserRole = useCallback(
@@ -815,22 +1099,62 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const adminToggleAccountStatus = useCallback(
-    (userId: string) => {
+    async (userId: string): Promise<ActionResult> => {
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
-      return runAction(adminToggleAccountStatusAction(state, currentUser, userId), 'تم تحديث حالة الحساب.');
+      const local = adminToggleAccountStatusAction(state, currentUser, userId);
+      if (!local.ok) return runAction(local);
+      const target = local.state.users.find((u) => u.id === userId);
+      const nextStatus = target?.status ?? 'active';
+      try {
+        await invokeAdminUsersFunction({
+          action: 'set_ban',
+          payload: { userId, ban: nextStatus === 'disabled' },
+        });
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'تعذر تحديث حالة الحساب في خادم الدخول.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      return runAction(
+        local,
+        nextStatus === 'disabled'
+          ? 'تم تعطيل الحساب ومنعه من تسجيل الدخول.'
+          : 'تمت إعادة تفعيل الحساب.'
+      );
     },
-    [state, currentUser, runAction]
+    [state, currentUser, runAction, showToast]
   );
 
   const adminResetPassword = useCallback(
-    (userId: string) => {
+    async (userId: string, newPassword: string): Promise<ActionResult> => {
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      const password = newPassword.trim();
+      if (password.length < 8) {
+        const error = 'كلمة المرور المؤقتة يجب ألا تقل عن 8 أحرف.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      try {
+        await invokeAdminUsersFunction({
+          action: 'reset_password',
+          payload: { userId, password },
+        });
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'تعذر إعادة تعيين كلمة المرور.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      const local = adminResetPasswordAction(state, currentUser, userId, password);
+      const cleanState: AppState = {
+        ...local.state,
+        users: local.state.users.map((u) => ({ ...u, password: '' })),
+      };
       return runAction(
-        adminResetPasswordAction(state, currentUser, userId),
-        'تمت إعادة تعيين كلمة المرور المؤقتة (EGI@2026Reset).'
+        { ...local, state: cleanState },
+        'تمت إعادة تعيين كلمة المرور المؤقتة بنجاح.'
       );
     },
-    [state, currentUser, runAction]
+    [state, currentUser, runAction, showToast]
   );
 
   const adminSaveRolePermissions = useCallback(
@@ -938,17 +1262,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [state, currentUser, runAction]
   );
 
+  // Safe refresh from server (no localStorage demo reset)
   const resetDemoData = useCallback(() => {
-    const fresh = resetDemoDataAction();
-    setPreviewRole(null);
-    setSelectedTeamId('');
-    setState(fresh);
-    navigate('/', true);
-    showToast('success', 'تمت إعادة ضبط البيانات التجريبية.');
-  }, [navigate, showToast]);
+    const userId = currentUserIdRef.current;
+    if (!userId) return;
+    (async () => {
+      try {
+        const fresh = await loadAppStateFromSupabase(userId);
+        if (pendingWritesRef.current > 0) return;
+        fresh.currentUserId = userId;
+        lastSyncedRef.current = fresh;
+        setState(fresh);
+        showToast('success', 'تم تحديث البيانات من الخادم.');
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'تعذر تحديث البيانات من الخادم.';
+        showToast('error', message);
+      }
+    })();
+  }, [showToast]);
 
   const value: StoreContextValue = {
     state,
+    isLoading,
     currentUser,
     effectiveUser,
     previewRole,

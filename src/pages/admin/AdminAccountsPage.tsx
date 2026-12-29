@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import {
   Ban,
+  Check,
   CheckCircle2,
+  Copy,
   Edit3,
   KeyRound,
   Plus,
@@ -30,6 +32,26 @@ const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
   { value: 'admin', label: 'سوبر أدمن' },
 ];
 
+function generateTempPassword(): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '!@#$%&*';
+  const all = upper + lower + digits + symbols;
+  const pick = (chars: string, count: number) => {
+    const arr = new Uint32Array(count);
+    crypto.getRandomValues(arr);
+    return Array.from(arr, (n) => chars[n % chars.length]).join('');
+  };
+  const core = pick(upper, 3) + pick(lower, 4) + pick(digits, 3) + pick(symbols, 2) + pick(all, 4);
+  const shuffled = core.split('');
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled.join('');
+}
+
 export function AdminAccountsPage() {
   const {
     state,
@@ -52,15 +74,28 @@ export function AdminAccountsPage() {
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newCode, setNewCode] = useState('');
-  const [newPassword, setNewPassword] = useState('EGI@2026');
+  const [newPassword, setNewPassword] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('student');
   const [formError, setFormError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [createdInfo, setCreatedInfo] = useState<{
+    name: string;
+    email: string;
+    password: string;
+  } | null>(null);
 
   const [editUser, setEditUser] = useState<User | null>(null);
   const [editName, setEditName] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editCode, setEditCode] = useState('');
   const [editError, setEditError] = useState('');
+
+  const [resetTarget, setResetTarget] = useState<User | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetError, setResetError] = useState('');
+  const [resetDone, setResetDone] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [roleTarget, setRoleTarget] = useState<{ user: User; nextRole: UserRole } | null>(null);
   const [confirmRoleChange, setConfirmRoleChange] = useState(false);
@@ -95,26 +130,40 @@ export function AdminAccountsPage() {
     return team ? team.code : '—';
   };
 
-  const handleCreateAccount = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = adminCreateAccount({
-      name: newName,
-      email: newEmail,
-      code: newCode,
-      password: newPassword,
-      role: newRole,
-    });
-    if (!res.ok) {
-      setFormError(res.error || 'تعذر إنشاء الحساب.');
-      return;
-    }
-    setAddOpen(false);
-    setNewName('');
-    setNewEmail('');
-    setNewCode('');
-    setNewPassword('EGI@2026');
-    setNewRole('student');
+  const openAddModal = () => {
     setFormError('');
+    setNewPassword(generateTempPassword());
+    setAddOpen(true);
+  };
+
+  const handleCreateAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      const passwordToUse = newPassword.trim() || generateTempPassword();
+      const res = await adminCreateAccount({
+        name: newName,
+        email: newEmail,
+        code: newCode,
+        password: passwordToUse,
+        role: newRole,
+      });
+      if (!res.ok) {
+        setFormError(res.error || 'تعذر إنشاء الحساب.');
+        return;
+      }
+      setAddOpen(false);
+      setCreatedInfo({ name: newName.trim(), email: newEmail.trim(), password: passwordToUse });
+      setNewName('');
+      setNewEmail('');
+      setNewCode('');
+      setNewPassword('');
+      setNewRole('student');
+      setFormError('');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const openEditModal = (u: User) => {
@@ -125,19 +174,59 @@ export function AdminAccountsPage() {
     setEditError('');
   };
 
-  const handleEditSave = (e: React.FormEvent) => {
+  const handleEditSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editUser) return;
-    const res = adminEditAccount(editUser.id, {
-      name: editName,
-      email: editEmail,
-      code: editCode,
-    });
-    if (!res.ok) {
-      setEditError(res.error || 'تعذر تحديث الحساب.');
-      return;
+    if (!editUser || isSaving) return;
+    setIsSaving(true);
+    try {
+      const res = await adminEditAccount(editUser.id, {
+        name: editName,
+        email: editEmail,
+        code: editCode,
+      });
+      if (!res.ok) {
+        setEditError(res.error || 'تعذر تحديث الحساب.');
+        return;
+      }
+      setEditUser(null);
+    } finally {
+      setIsSaving(false);
     }
-    setEditUser(null);
+  };
+
+  const openResetModal = (u: User) => {
+    setResetTarget(u);
+    setResetPassword(generateTempPassword());
+    setResetError('');
+    setResetDone(false);
+    setIsResetting(false);
+  };
+
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget || isResetting) return;
+    setResetError('');
+    setIsResetting(true);
+    try {
+      const res = await adminResetPassword(resetTarget.id, resetPassword.trim());
+      if (!res.ok) {
+        setResetError(res.error || 'تعذر إعادة تعيين كلمة المرور.');
+        return;
+      }
+      setResetDone(true);
+    } finally {
+      setIsResetting(false);
+    }
+  };
+
+  const copyToClipboard = async (value: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 2000);
+    } catch {
+      // ignore clipboard permission errors
+    }
   };
 
   return (
@@ -154,10 +243,7 @@ export function AdminAccountsPage() {
 
         <button
           type="button"
-          onClick={() => {
-            setFormError('');
-            setAddOpen(true);
-          }}
+          onClick={openAddModal}
           className="inline-flex items-center gap-2 rounded-xl bg-[#1F5FAE] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#184c8e] focus-visible:outline-2 focus-visible:outline-[#1F5FAE]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -317,7 +403,7 @@ export function AdminAccountsPage() {
 
                           <button
                             type="button"
-                            onClick={() => adminResetPassword(user.id)}
+                            onClick={() => openResetModal(user)}
                             className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#5D6B82] hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300"
                           >
                             <KeyRound className="h-3 w-3" aria-hidden="true" />
@@ -446,16 +532,25 @@ export function AdminAccountsPage() {
 
               <div>
                 <label htmlFor="new-acc-pass" className="mb-1 block text-xs font-bold text-[#14233A] dark:text-slate-200">
-                  كلمة المرور المؤقتة *
+                  كلمة المرور المؤقتة (8 أحرف على الأقل) *
                 </label>
-                <input
-                  id="new-acc-pass"
-                  type="text"
-                  dir="ltr"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
-                />
+                <div className="flex gap-2">
+                  <input
+                    id="new-acc-pass"
+                    type="text"
+                    dir="ltr"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setNewPassword(generateTempPassword())}
+                    className="shrink-0 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/10 dark:border-[#24344D]"
+                  >
+                    توليد
+                  </button>
+                </div>
               </div>
 
               {formError && (
@@ -467,16 +562,18 @@ export function AdminAccountsPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setAddOpen(false)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#24344D] dark:text-slate-300"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e]"
+                  disabled={isSaving}
+                  className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e] disabled:opacity-60"
                 >
-                  حفظ الحساب
+                  {isSaving ? 'جاري إنشاء الحساب...' : 'حفظ الحساب'}
                 </button>
               </div>
             </form>
@@ -556,19 +653,183 @@ export function AdminAccountsPage() {
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => setEditUser(null)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#24344D] dark:text-slate-300"
                 >
                   إلغاء
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e]"
+                  disabled={isSaving}
+                  className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e] disabled:opacity-60"
                 >
-                  حفظ التعديلات
+                  {isSaving ? 'جاري الحفظ...' : 'حفظ التعديلات'}
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Show created account temp password once */}
+      {createdInfo && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="created-account-title"
+        >
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+            <h2 id="created-account-title" className="text-lg font-extrabold text-[#1D8A5A] dark:text-emerald-300">
+              تم إنشاء الحساب بنجاح
+            </h2>
+            <p className="mt-2 text-xs text-[#5D6B82] dark:text-slate-300">
+              الحساب: <strong>{createdInfo.name}</strong> — <span dir="ltr">{createdInfo.email}</span>
+            </p>
+            <div className="mt-4 rounded-xl border border-[#F5A623]/40 bg-[#F5A623]/10 p-4">
+              <p className="text-xs font-bold text-[#A86A00] dark:text-amber-300">
+                كلمة المرور المؤقتة (احتفظ بها الآن، لن تظهر مرة أخرى بعد الإغلاق):
+              </p>
+              <div className="mt-2 flex items-center justify-between gap-2" dir="ltr">
+                <code className="font-code text-base font-extrabold text-[#14233A] dark:text-white">
+                  {createdInfo.password}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void copyToClipboard(createdInfo.password, 'created')}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#1F5FAE] px-3 py-1.5 text-xs font-bold text-white"
+                >
+                  {copiedKey === 'created' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedKey === 'created' ? 'تم النسخ' : 'نسخ'}</span>
+                </button>
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setCreatedInfo(null)}
+                className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e]"
+              >
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reset Password Modal */}
+      {resetTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reset-password-title"
+        >
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+            <div className="flex items-center justify-between">
+              <h2 id="reset-password-title" className="text-lg font-extrabold text-[#14233A] dark:text-white">
+                إعادة تعيين كلمة مرور: {resetTarget.name}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetTarget(null);
+                  setResetPassword('');
+                }}
+                aria-label="إغلاق"
+                className="rounded-lg p-1 text-[#5D6B82] hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            {resetDone ? (
+              <div className="mt-4 space-y-4">
+                <p className="text-xs font-bold text-[#1D8A5A] dark:text-emerald-300">
+                  تم تغيير كلمة المرور في نظام الدخول بنجاح.
+                </p>
+                <div className="rounded-xl border border-[#F5A623]/40 bg-[#F5A623]/10 p-4">
+                  <p className="text-xs font-bold text-[#A86A00] dark:text-amber-300">
+                    كلمة المرور المؤقتة الجديدة (تظهر مرة واحدة فقط):
+                  </p>
+                  <div className="mt-2 flex items-center justify-between gap-2" dir="ltr">
+                    <code className="font-code text-base font-extrabold text-[#14233A] dark:text-white">
+                      {resetPassword}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void copyToClipboard(resetPassword, 'reset')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#1F5FAE] px-3 py-1.5 text-xs font-bold text-white"
+                    >
+                      {copiedKey === 'reset' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copiedKey === 'reset' ? 'تم النسخ' : 'نسخ'}</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetTarget(null);
+                      setResetPassword('');
+                      setResetDone(false);
+                    }}
+                    className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e]"
+                  >
+                    إغلاق
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleResetPasswordSubmit} className="mt-4 space-y-3">
+                <p className="text-xs text-[#5D6B82] dark:text-slate-300">
+                  سيتم تغيير كلمة المرور فوراً لحساب <span dir="ltr">{resetTarget.email}</span>، ويجب ألا تقل عن 8 أحرف.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    dir="ltr"
+                    aria-label="كلمة المرور المؤقتة الجديدة"
+                    value={resetPassword}
+                    onChange={(e) => setResetPassword(e.target.value)}
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setResetPassword(generateTempPassword())}
+                    className="shrink-0 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/10 dark:border-[#24344D]"
+                  >
+                    توليد
+                  </button>
+                </div>
+                {resetError && (
+                  <p role="alert" className="text-xs font-bold text-[#C8372D] dark:text-red-300">
+                    {resetError}
+                  </p>
+                )}
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={isResetting}
+                    onClick={() => {
+                      setResetTarget(null);
+                      setResetPassword('');
+                    }}
+                    className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#24344D] dark:text-slate-300"
+                  >
+                    إلغاء
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isResetting}
+                    className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e] disabled:opacity-60"
+                  >
+                    {isResetting ? 'جاري التغيير...' : 'تأكيد إعادة التعيين'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
@@ -665,7 +926,7 @@ export function AdminAccountsPage() {
         confirmLabel={toggleTarget?.status === 'active' ? 'تعطيل الحساب' : 'تفعيل الحساب'}
         variant={toggleTarget?.status === 'active' ? 'danger' : 'primary'}
         onConfirm={() => {
-          if (toggleTarget) adminToggleAccountStatus(toggleTarget.id);
+          if (toggleTarget) void adminToggleAccountStatus(toggleTarget.id);
           setToggleTarget(null);
         }}
         onCancel={() => setToggleTarget(null)}

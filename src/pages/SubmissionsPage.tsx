@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { FileUp, Lock, Send } from 'lucide-react';
+import { Download, FileUp, Lock, Send } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { getSubmissionSignedUrl } from '../data/supabaseSync';
 import {
   SubmissionStatus,
   getTeamById,
@@ -37,13 +38,17 @@ export function SubmissionsPage() {
     isPreviewMode,
     createSubmission,
     reviewSubmission,
+    showToast,
   } = useStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedFileName, setSelectedFileName] = useState('');
   const [selectedFileSize, setSelectedFileSize] = useState('');
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [comments, setComments] = useState<Record<string, string>>({});
 
   if (!effectiveUser) return null;
@@ -68,32 +73,67 @@ export function SubmissionsPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) {
+      setSelectedFile(null);
       setSelectedFileName('');
       setSelectedFileSize('');
       return;
     }
+    if (file.size > 50 * 1024 * 1024) {
+      setFormError('حجم الملف كبير جداً. الحد الأقصى المسموح به 50 ميجابايت.');
+      setSelectedFile(null);
+      setSelectedFileName('');
+      setSelectedFileSize('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+    setSelectedFile(file);
     setSelectedFileName(file.name);
     const kb = Math.max(1, Math.round(file.size / 1024));
     setSelectedFileSize(kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`);
     setFormError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = createSubmission({
-      fileName: selectedFileName,
-      fileSizeLabel: selectedFileSize,
-      notes,
-    });
-    if (!res.ok) {
-      setFormError(res.error || 'تعذر إرسال التسليم.');
+    if (isUploading) return;
+    if (!selectedFile) {
+      setFormError('يرجى اختيار ملف التسليم أولاً.');
       return;
     }
-    setFormError('');
-    setSelectedFileName('');
-    setSelectedFileSize('');
-    setNotes('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    setIsUploading(true);
+    try {
+      const res = await createSubmission({
+        fileName: selectedFileName,
+        fileSizeLabel: selectedFileSize,
+        notes,
+        file: selectedFile,
+      });
+      if (!res.ok) {
+        setFormError(res.error || 'تعذر إرسال التسليم.');
+        return;
+      }
+      setFormError('');
+      setSelectedFile(null);
+      setSelectedFileName('');
+      setSelectedFileSize('');
+      setNotes('');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleDownload = async (filePath: string, submissionId: string) => {
+    if (downloadingId) return;
+    setDownloadingId(submissionId);
+    try {
+      const url = await getSubmissionSignedUrl(filePath);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'تعذر فتح الملف.');
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   const handleDecision = (
@@ -197,6 +237,17 @@ export function SubmissionsPage() {
                           <span className="block text-[11px] text-[#5D6B82] dark:text-slate-400">
                             {sub.fileSizeLabel}
                           </span>
+                          {sub.filePath && (
+                            <button
+                              type="button"
+                              disabled={downloadingId === sub.id}
+                              onClick={() => void handleDownload(sub.filePath!, sub.id)}
+                              className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-[#1F5FAE]/10 px-2 py-1 text-[11px] font-bold text-[#1F5FAE] hover:bg-[#1F5FAE] hover:text-white disabled:opacity-50 dark:bg-[#1F5FAE]/25 dark:text-[#60A5FA]"
+                            >
+                              <Download className="h-3 w-3" aria-hidden="true" />
+                              <span>{downloadingId === sub.id ? 'جاري الفتح...' : 'تحميل الملف'}</span>
+                            </button>
+                          )}
                         </td>
                         <td className="max-w-xs px-4 py-3.5 text-xs leading-relaxed text-[#5D6B82] dark:text-slate-300">
                           <p>{sub.notes}</p>
@@ -336,11 +387,11 @@ export function SubmissionsPage() {
 
             <button
               type="submit"
-              disabled={isPreviewMode}
+              disabled={isPreviewMode || isUploading}
               className="inline-flex items-center gap-2 rounded-xl bg-[#1F5FAE] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#184c8e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5FAE]"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
-              <span>إرسال التسليم</span>
+              <span>{isUploading ? 'جاري رفع الملف وإرساله...' : 'إرسال التسليم'}</span>
             </button>
           </form>
         </section>
@@ -395,6 +446,17 @@ export function SubmissionsPage() {
                           <span className="block text-[11px] text-[#5D6B82] dark:text-slate-400">
                             {sub.fileSizeLabel}
                           </span>
+                          {sub.filePath && (
+                            <button
+                              type="button"
+                              disabled={downloadingId === sub.id}
+                              onClick={() => void handleDownload(sub.filePath!, sub.id)}
+                              className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-[#1F5FAE]/10 px-2 py-1 text-[11px] font-bold text-[#1F5FAE] hover:bg-[#1F5FAE] hover:text-white disabled:opacity-50 dark:bg-[#1F5FAE]/25 dark:text-[#60A5FA]"
+                            >
+                              <Download className="h-3 w-3" aria-hidden="true" />
+                              <span>{downloadingId === sub.id ? 'جاري الفتح...' : 'تحميل الملف'}</span>
+                            </button>
+                          )}
                         </td>
                         <td className="px-4 py-3.5 text-xs text-[#5D6B82] dark:text-slate-300">
                           {sub.notes}

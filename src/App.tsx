@@ -77,6 +77,7 @@ function isRouteAllowed(
 function AppRoutes() {
   const {
     state,
+    isLoading,
     currentUser,
     effectiveUser,
     isPreviewMode,
@@ -95,6 +96,7 @@ function AppRoutes() {
 
   // Route guard for unauthenticated users, non-student portals, and cross-portal isolation
   useEffect(() => {
+    if (isLoading) return;
     if (!currentUser || !effectiveUser) {
       if (
         cleanPath !== '/' &&
@@ -141,6 +143,7 @@ function AppRoutes() {
       navigate(ownHome, true);
     }
   }, [
+    isLoading,
     currentUser,
     effectiveUser,
     isPreviewMode,
@@ -153,6 +156,10 @@ function AppRoutes() {
     navigate,
     showToast,
   ]);
+
+  if (isLoading) {
+    return <StudentGuardSkeleton />;
+  }
 
   if (!currentUser || !effectiveUser) {
     if (cleanPath === '/login/student') return <LoginPage role="student" />;

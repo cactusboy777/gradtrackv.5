@@ -1,9 +1,10 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm install --legacy-peer-deps",
-  "env": {
-    "VITE_SUPABASE_URL": "$VITE_SUPABASE_URL",
-    "VITE_SUPABASE_ANON_KEY": "$VITE_SUPABASE_ANON_KEY"
-  }
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

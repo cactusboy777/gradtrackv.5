@@ -12,42 +12,37 @@ import {
   Users,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { PORTAL_CREDENTIALS, UserRole } from '../data/projectStore';
+import { UserRole } from '../data/projectStore';
 import { getRoleBadgeLabel } from '../utils/formatArabic';
 
 const ROLE_META: Record<
   UserRole,
-  { subtitle: string; userName: string; codeLabel: string; icon: typeof GraduationCap }
+  { subtitle: string; placeholder: string; icon: typeof GraduationCap }
 > = {
   student: {
     subtitle: 'بيانات الطالب المسجل في فريق مشروع التخرج',
-    userName: 'يوسف علي',
-    codeLabel: 'كود الطالب: 20220102',
+    placeholder: 'كود الطالب أو البريد الجامعي',
     icon: GraduationCap,
   },
   leader: {
-    subtitle: 'بيانات قائد فريق نظام إدارة مواعيد العيادات الذكي',
-    userName: 'منى أحمد',
-    codeLabel: 'كود قائد الفريق: 20220101',
+    subtitle: 'حساب قائد فريق مشروع التخرج',
+    placeholder: 'كود قائد الفريق أو البريد الجامعي',
     icon: Users,
   },
   doctor: {
     subtitle: 'حساب المشرف الأكاديمي على مشاريع التخرج',
-    userName: 'د. خالد السيد',
-    codeLabel: 'كود المشرف: DR-01',
+    placeholder: 'كود المشرف أو البريد الجامعي',
     icon: Award,
   },
   admin: {
     subtitle: 'حساب إدارة المنصة والأدوار والصلاحيات والفرق',
-    userName: 'السوبر أدمن',
-    codeLabel: 'admin@egi.edu.eg',
+    placeholder: 'البريد الإلكتروني للمشرف أو الكود الإداري',
     icon: ShieldCheck,
   },
 };
 
 export function LoginPage({ role }: { role: UserRole }) {
   const { login, navigate } = useStore();
-  const creds = PORTAL_CREDENTIALS[role];
   const meta = ROLE_META[role];
   const RoleIcon = meta.icon;
 
@@ -55,15 +50,18 @@ export function LoginPage({ role }: { role: UserRole }) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     setIdentifier('');
     setPassword('');
     setErrorMsg('');
+    setIsSubmitting(false);
   }, [role]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!identifier.trim()) {
       setErrorMsg('يرجى إدخال البريد الجامعي أو الكود الأكاديمي.');
       return;
@@ -72,12 +70,17 @@ export function LoginPage({ role }: { role: UserRole }) {
       setErrorMsg('يرجى إدخال كلمة المرور.');
       return;
     }
-    const res = login(role, identifier);
-    if (!res.ok) {
-      setErrorMsg(res.error || 'تعذر تسجيل الدخول.');
-      return;
+    setIsSubmitting(true);
+    try {
+      const res = await login(role, identifier, password);
+      if (!res.ok) {
+        setErrorMsg(res.error || 'تعذر تسجيل الدخول.');
+        return;
+      }
+      setErrorMsg('');
+    } finally {
+      setIsSubmitting(false);
     }
-    setErrorMsg('');
   };
 
   const nextRole: UserRole =
@@ -141,7 +144,7 @@ export function LoginPage({ role }: { role: UserRole }) {
                 id="login-identifier"
                 type="text"
                 dir="ltr"
-                placeholder="أدخل الكود أو الإيميل"
+                placeholder={meta.placeholder}
                 value={identifier}
                 onChange={(e) => {
                   setIdentifier(e.target.value);
@@ -199,10 +202,11 @@ export function LoginPage({ role }: { role: UserRole }) {
 
           <button
             type="submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1F5FAE] px-4 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#184c8e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5FAE]"
+            disabled={isSubmitting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1F5FAE] px-4 py-3 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#184c8e] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5FAE]"
           >
             <LogIn className="h-4 w-4" aria-hidden="true" />
-            <span>تسجيل الدخول إلى المنصة</span>
+            <span>{isSubmitting ? 'جاري التحقق من البيانات...' : 'تسجيل الدخول إلى المنصة'}</span>
           </button>
         </form>
       </div>

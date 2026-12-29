@@ -17,8 +17,8 @@ export function ChatPage() {
   const {
     state,
     effectiveUser,
-    activeConversationId,
-    setActiveConversationId,
+    activeTeamId,
+    setActiveTeamId,
     can,
     isPreviewMode,
     sendChatMessage,
@@ -34,12 +34,28 @@ export function ChatPage() {
 
   const canUseChat = can('chat.use');
   const canManageMembers = can('chat.manage_members');
+  const activeConversationId = activeTeamId;
+  const setActiveConversationId = setActiveTeamId;
 
   // Get all available conversations (teams the user has access to)
-  const supervisedTeams =
-    can('requests.manage') || isPreviewMode
-      ? state.teams
-      : state.teams.filter((t) => t.id === activeConversationId);
+  const supervisedTeams = useMemo(() => {
+    if (can('requests.manage') || isPreviewMode) return state.teams;
+    if (effectiveUser?.teamId) {
+      const own = state.teams.filter((t) => t.id === effectiveUser.teamId);
+      if (own.length > 0) return own;
+    }
+    return state.teams.filter((t) => t.id === activeConversationId);
+  }, [can, isPreviewMode, effectiveUser, state.teams, activeConversationId]);
+
+  const activeTeam = useMemo(
+    () =>
+      supervisedTeams.find((t) => t.id === activeConversationId) ??
+      supervisedTeams[0] ??
+      state.teams.find((t) => t.id === activeConversationId),
+    [supervisedTeams, activeConversationId, state.teams]
+  );
+
+  const chatMemberIds = useMemo(() => activeTeam?.chatMemberIds ?? [], [activeTeam]);
 
   // Get messages for the active conversation
   const teamMessages = useMemo(
@@ -52,10 +68,14 @@ export function ChatPage() {
     [state, activeConversationId, effectiveUser]
   );
 
+  const codeSearchResults = useMemo(
+    () => (codeQuery.trim() ? searchDirectoryByCode(state, codeQuery) : []),
+    [state, codeQuery]
+  );
+
   // Build conversation list - show all teams the user can access
   const conversations = useMemo(() => {
-    const teams = supervisedTeams;
-    return teams.map((t) => ({
+    return supervisedTeams.map((t) => ({
       id: t.id,
       code: t.code,
       title: t.title,
@@ -63,7 +83,7 @@ export function ChatPage() {
       leaderId: t.leaderId,
       memberCount: t.chatMemberIds.length,
       maxMembers: MAX_GROUP_MEMBERS,
-      unreadCount: 0, // Could be calculated from state.chatMessages
+      unreadCount: 0,
     }));
   }, [supervisedTeams]);
 
@@ -71,19 +91,19 @@ export function ChatPage() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [teamMessages.length]);
+  }, [teamMessages.length, activeConversationId]);
 
   if (!effectiveUser || !canUseChat) return null;
 
   const doctorName =
-    state.users.find((u) => u.id === supervisedTeams[0]?.doctorId)?.name ?? 'د. Khalid السيد';
+    state.users.find((u) => u.id === activeTeam?.doctorId)?.name ?? 'غير معيّن';
   const leaderName =
-    state.users.find((u) => u.id === supervisedTeams[0]?.leaderId)?.name ?? 'غير معيّن';
+    state.users.find((u) => u.id === activeTeam?.leaderId)?.name ?? 'غير معيّن';
 
   const handleSend = (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (isPreviewMode || !messageInput.trim()) return;
-    const res = sendChatMessage(messageInput, activeConversationId);
+    if (isPreviewMode || !messageInput.trim() || !activeTeam) return;
+    const res = sendChatMessage(messageInput, activeTeam.id);
     if (res.ok) {
       setMessageInput('');
     }
@@ -98,18 +118,18 @@ export function ChatPage() {
 
   const handleDirectAddByCode = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPreviewMode || isGroupFull) return;
+    if (isPreviewMode || isGroupFull || !activeTeam) return;
     const matches = searchDirectoryByCode(state, addCodeInput);
     const nonMemberMatch = matches.find((m) => !chatMemberIds.includes(m.id));
     if (!nonMemberMatch) {
       if (matches.length > 0) {
-        addChatMember(matches[0].id, activeConversationId);
+        addChatMember(matches[0].id, activeTeam.id);
       } else {
-        addChatMember('not-found', activeConversationId);
+        addChatMember('not-found', activeTeam.id);
       }
       return;
     }
-    const res = addChatMember(nonMemberMatch.id, activeConversationId);
+    const res = addChatMember(nonMemberMatch.id, activeTeam.id);
     if (res.ok) setAddCodeInput('');
   };
 
@@ -150,7 +170,7 @@ export function ChatPage() {
               </div>
               <div>
                 <h1 className="text-base font-extrabold text-[#14233A] dark:text-white">
-                  {supervisedTeams[0]?.code ?? ''} — {supervisedTeams[0]?.title ?? ''}
+                  {activeTeam?.code ?? ''} — {activeTeam?.title ?? ''}
                 </h1>
                 <p className="text-xs text-[#5D6B82] dark:text-slate-400">
                   {doctorName}، قائد الفريق: {leaderName}، وأعضاء الفريق
@@ -357,9 +377,13 @@ export function ChatPage() {
                         كود: {conv.code}
                       </p>
                     </div>
-                    <span className="tabular-nums text-[10px] font-bold ${
-                      activeConversationId === conv.id ? 'bg-[#1F5FAE]' : 'bg-transparent'
-                    } text-[#1F5FAE] dark:text-[#60A5FA]">
+                    <span
+                      className={`tabular-nums rounded-lg px-2 py-0.5 text-[10px] font-bold text-[#1F5FAE] dark:text-[#60A5FA] ${
+                        activeConversationId === conv.id
+                          ? 'bg-[#1F5FAE]/15 dark:bg-[#1F5FAE]/25'
+                          : 'bg-transparent'
+                      }`}
+                    >
                       {conv.memberCount}/{conv.maxMembers}
                     </span>
                   </li>
@@ -455,8 +479,8 @@ export function ChatPage() {
                 const member = state.users.find((u) => u.id === memberId);
                 if (!member) return null;
                 const isSelf = member.id === effectiveUser.id;
-                const isLeaderMember = member.id === supervisedTeams[0]?.leaderId;
-                const isDoctorMember = member.id === supervisedTeams[0]?.doctorId || member.role === 'doctor';
+                const isLeaderMember = member.id === activeTeam?.leaderId;
+                const isDoctorMember = member.id === activeTeam?.doctorId || member.role === 'doctor';
                 const isPendingActivation =
                   member.role === 'student' && !isStudentActive(member, state);
                 return (
@@ -507,9 +531,9 @@ export function ChatPage() {
           <div className="border-t border-[#DDE4EF] bg-[#F3F6FB]/70 px-4 py-2.5 text-center text-[11px] font-semibold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-400">
             {canManageMembers
               ? isGroupFull
-                ? `وصلت المجموعة إلى الحد الأقصى (${MAX_GROUP_MEMBERS} Memberاً)`
+                ? `وصلت المجموعة إلى الحد الأقصى (${MAX_GROUP_MEMBERS} عضواً)`
                 : (() => {
-                    const rem = MAX_GROUP_MEMBERS - chatMemberIds.length;
+                    const rem = Math.max(0, MAX_GROUP_MEMBERS - chatMemberIds.length);
                     if (rem === 1) return 'يمكنك إضافة عضو واحد إضافي';
                     if (rem === 2) return 'يمكنك إضافة عضوين إضافيين';
                     return `يمكنك إضافة حتى ${rem} أعضاء إضافيين`;

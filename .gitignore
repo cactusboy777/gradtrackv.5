@@ -6,5 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+env.download
 
 .vercel
+بلب/
+security.md
