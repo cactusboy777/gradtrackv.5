@@ -21,6 +21,7 @@ import {
   mapTeamToRow,
   mapUserNotificationToRow,
   mapUserToProfileRow,
+  splitEntityUpserts,
 } from './supabaseMappers';
 import type { AppState } from './projectStore';
 
@@ -162,6 +163,27 @@ async function upsertRows(
   }
 }
 
+async function updateRowsById(
+  table: string,
+  rows: DbRow[],
+  idColumn = 'id'
+): Promise<void> {
+  // Bounded parallel UPDATEs: UPDATE RLS policies apply (never INSERT WITH CHECK)
+  for (const part of chunk(rows, 25)) {
+    await Promise.all(
+      part.map(async (row) => {
+        const key = row[idColumn];
+        const payload: DbRow = { ...row };
+        delete payload[idColumn];
+        const { error } = await supabase.from(table).update(payload).eq(idColumn, key);
+        if (error) {
+          throw new Error(`تحديث البيانات في ${table} فشل: ${error.message}`);
+        }
+      })
+    );
+  }
+}
+
 async function deleteByIds(table: string, ids: string[]): Promise<void> {
   for (const part of chunk(ids, 150)) {
     if (part.length === 0) continue;
@@ -172,14 +194,19 @@ async function deleteByIds(table: string, ids: string[]): Promise<void> {
   }
 }
 
-async function persistEntityCollection<T>(
+async function persistEntityCollection<T extends { id: string }>(
   table: string,
   diff: EntityDiff<T>,
   toRow: (item: T) => DbRow,
   onConflict = 'id'
 ): Promise<void> {
-  if (diff.upserts.length > 0) {
-    await upsertRows(table, diff.upserts.map(toRow), onConflict);
+  const { insertRows, updateRows } = splitEntityUpserts(diff, toRow);
+  const idColumn = onConflict.includes(',') ? 'id' : onConflict;
+  if (insertRows.length > 0) {
+    await upsertRows(table, insertRows, onConflict);
+  }
+  if (updateRows.length > 0) {
+    await updateRowsById(table, updateRows, idColumn);
   }
   if (diff.deletes.length > 0) {
     await deleteByIds(table, diff.deletes);

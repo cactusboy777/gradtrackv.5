@@ -44,6 +44,7 @@ import {
   mapRowToUserNotification,
   mapUserToProfileRow,
   normalizeUserForCompare,
+  splitEntityUpserts,
 } from './supabaseMappers';
 const U1 = '11111111-1111-4111-8111-111111111111';
 const U2 = '22222222-2222-4222-8222-222222222222';
@@ -321,6 +322,58 @@ test('computeAppStateDiff detects only real domain changes and ignores password 
   };
   const d5 = computeAppStateDiff(s4, s5);
   assert.deepEqual(d5.rolePermissionUpserts, [{ role: 'student', permissions: ['chat.use'] }]);
+});
+
+test('splitEntityUpserts separates new inserts from existing-row updates for RLS safety', () => {
+  const base = createEmptyAppState();
+  const task1 = {
+    id: 'task-r1',
+    teamId: 'team-r',
+    title: 'مهمة أولى',
+    description: 'وصف',
+    assigneeId: U1,
+    dueDate: '2026-12-31',
+    priority: 'medium' as const,
+    status: 'todo' as const,
+    createdAt: '2026-12-30',
+  };
+  const s1: AppState = { ...base, tasks: [task1] };
+  const dInsert = computeAppStateDiff(base, s1);
+  assert.equal(dInsert.tasks.inserts.length, 1);
+  assert.equal(dInsert.tasks.upserts.length, 1);
+
+  // Student updates own task status + dismisses own login notice: existing rows must go to UPDATE only
+  const notice = {
+    id: 'ln-1',
+    userId: U1,
+    projectName: 'مشروع',
+    message: 'تم تفعيل حسابك',
+    createdAt: '2026-12-30',
+    dismissed: false,
+  };
+  const s1WithNotice: AppState = { ...s1, loginNotices: [notice] };
+  const dInitialNotice = computeAppStateDiff(s1, s1WithNotice);
+  assert.equal(dInitialNotice.loginNotices.inserts.length, 1);
+
+  const s2: AppState = {
+    ...s1WithNotice,
+    tasks: [{ ...task1, status: 'done' as const }],
+    loginNotices: [{ ...notice, dismissed: true }],
+  };
+  const dUpdate = computeAppStateDiff(s1WithNotice, s2);
+  assert.equal(dUpdate.tasks.upserts.length, 1);
+  assert.equal(dUpdate.tasks.inserts.length, 0);
+  assert.equal(dUpdate.loginNotices.inserts.length, 0);
+
+  const taskSplit = splitEntityUpserts(dUpdate.tasks, mapTaskToRow);
+  assert.equal(taskSplit.insertRows.length, 0);
+  assert.equal(taskSplit.updateRows.length, 1);
+  assert.equal(taskSplit.updateRows[0].status, 'done');
+
+  const noticeSplit = splitEntityUpserts(dUpdate.loginNotices, mapLoginNoticeToRow);
+  assert.equal(noticeSplit.insertRows.length, 0);
+  assert.equal(noticeSplit.updateRows.length, 1);
+  assert.equal(noticeSplit.updateRows[0].dismissed, true);
 });
 
 test('assembleAppState builds users, teams chat members and reservations from rows', () => {

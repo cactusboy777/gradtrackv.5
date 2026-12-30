@@ -624,7 +624,10 @@ export function assembleAppState(data: RawTableData, currentUserId: string | nul
 // ---------------------------------------------------------------------------
 
 export interface EntityDiff<T> {
+  /** All new or changed items (kept for change detection / emptiness checks). */
   upserts: T[];
+  /** Subset of upserts that did not exist in the previous state (brand-new rows to insert). */
+  inserts: T[];
   deletes: string[];
 }
 
@@ -669,9 +672,13 @@ function diffById<T extends { id: string }>(
   const prevMap = new Map(prev.map((item) => [item.id, item]));
   const nextIds = new Set(next.map((item) => item.id));
   const upserts: T[] = [];
+  const inserts: T[] = [];
   for (const item of next) {
     const before = prevMap.get(item.id);
-    if (!before || stableStringify(toComparable(before)) !== stableStringify(toComparable(item))) {
+    if (!before) {
+      inserts.push(item);
+      upserts.push(item);
+    } else if (stableStringify(toComparable(before)) !== stableStringify(toComparable(item))) {
       upserts.push(item);
     }
   }
@@ -679,7 +686,27 @@ function diffById<T extends { id: string }>(
   for (const item of prev) {
     if (!nextIds.has(item.id)) deletes.push(item.id);
   }
-  return { upserts, deletes };
+  return { upserts, inserts, deletes };
+}
+
+/**
+ * Splits changed entities into brand-new rows (safe to INSERT/upsert) and rows that already
+ * existed (must be updated via UPDATE, never upsert — Postgres RLS checks INSERT WITH CHECK on
+ * upserts, which blocks e.g. students updating own task status or dismissing own login notice).
+ */
+export function splitEntityUpserts<T extends { id: string }>(
+  diff: EntityDiff<T>,
+  toRow: (item: T) => DbRow
+): { insertRows: DbRow[]; updateRows: DbRow[] } {
+  const insertIds = new Set((diff.inserts ?? []).map((item) => item.id));
+  const insertRows: DbRow[] = [];
+  const updateRows: DbRow[] = [];
+  for (const item of diff.upserts) {
+    const row = toRow(item);
+    if (insertIds.has(item.id)) insertRows.push(row);
+    else updateRows.push(row);
+  }
+  return { insertRows, updateRows };
 }
 
 function sortedIds(ids: string[]): string[] {
