@@ -1,5 +1,6 @@
 import {
   AppState,
+  ApprovalSlot,
   AuditLogEntry,
   ChatMessage,
   DataConflictRecord,
@@ -11,6 +12,7 @@ import {
   PermissionKey,
   ProjectRegistration,
   ProjectRequest,
+  RegistrationApproval,
   RolePermissionMap,
   StudentReservation,
   SubmissionItem,
@@ -18,6 +20,8 @@ import {
   TaskItem,
   Team,
   User,
+  UserNotification,
+  UserNotificationKind,
   UserRole,
   buildReservationsFromRegistrations,
   cloneDefaultRolePermissions,
@@ -45,7 +49,8 @@ function withOpt<K extends string, V>(key: K, v: V | undefined): { [P in K]?: V 
 
 function uuidOrNull(v: string | null | undefined): string | null {
   if (!v) return null;
-  return v.trim() ? v.trim() : null;
+  const t = v.trim();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t) ? t : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -134,8 +139,9 @@ export function mapTeamToRow(team: Team): DbRow {
     id: team.id,
     code: team.code,
     title: team.title,
-    doctor_id: team.doctorId || null,
-    leader_id: team.leaderId || null,
+    doctor_id: uuidOrNull(team.doctorId),
+    second_doctor_id: uuidOrNull(team.secondDoctorId),
+    leader_id: uuidOrNull(team.leaderId),
   };
 }
 
@@ -145,6 +151,7 @@ export function mapRowToTeam(row: DbRow, chatMemberIds: string[]): Team {
     code: str(row.code),
     title: str(row.title),
     doctorId: row.doctor_id ? str(row.doctor_id) : null,
+    ...withOpt('secondDoctorId', row.second_doctor_id == null ? undefined : str(row.second_doctor_id)),
     leaderId: row.leader_id ? str(row.leader_id) : null,
     chatMemberIds,
   };
@@ -340,7 +347,9 @@ export const mapRegistrationToRow = (reg: ProjectRegistration): DbRow => ({
   doctor_signature_name: dbOpt(reg.doctorSignatureName),
   reviewer_name: dbOpt(reg.reviewerName),
   review_note: dbOpt(reg.reviewNote),
-  assistant_doctor_id: dbOpt(reg.assistantDoctorId),
+  doctor1_id: uuidOrNull(reg.doctor1Id),
+  doctor2_id: uuidOrNull(reg.doctor2Id),
+  assistant_doctor_id: dbOpt(reg.assistantDoctorId ?? reg.doctor2Id),
   assistant_doctor_name: dbOpt(reg.assistantDoctorName),
 });
 
@@ -368,8 +377,58 @@ export const mapRowToRegistration = (r: DbRow): ProjectRegistration => ({
   ...withOpt('doctorSignatureName', r.doctor_signature_name == null ? undefined : str(r.doctor_signature_name)),
   ...withOpt('reviewerName', r.reviewer_name == null ? undefined : str(r.reviewer_name)),
   ...withOpt('reviewNote', r.review_note == null ? undefined : str(r.review_note)),
+  ...withOpt('doctor1Id', r.doctor1_id == null ? undefined : str(r.doctor1_id)),
+  ...withOpt('doctor2Id', r.doctor2_id == null ? undefined : str(r.doctor2_id)),
   ...withOpt('assistantDoctorId', r.assistant_doctor_id == null ? undefined : str(r.assistant_doctor_id)),
   ...withOpt('assistantDoctorName', r.assistant_doctor_name == null ? undefined : str(r.assistant_doctor_name)),
+});
+
+export const mapApprovalToRow = (a: RegistrationApproval): DbRow => ({
+  id: a.id,
+  registration_id: a.registrationId,
+  team_id: a.teamId,
+  doctor_id: a.doctorId,
+  doctor_slot: a.doctorSlot,
+  decision: a.decision,
+  note: dbOpt(a.note),
+  created_at: a.createdAt,
+});
+
+export const mapRowToApproval = (r: DbRow): RegistrationApproval => ({
+  id: str(r.id),
+  registrationId: str(r.registration_id),
+  teamId: str(r.team_id),
+  doctorId: str(r.doctor_id),
+  doctorSlot: (str(r.doctor_slot, 'first') === 'second' ? 'second' : 'first') as ApprovalSlot,
+  decision: str(r.decision, 'approved') as RegistrationApproval['decision'],
+  ...withOpt('note', r.note == null ? undefined : str(r.note)),
+  createdAt: str(r.created_at),
+});
+
+export const mapUserNotificationToRow = (n: UserNotification): DbRow => ({
+  id: n.id,
+  user_id: n.userId,
+  team_id: n.teamId,
+  task_id: dbOpt(n.taskId),
+  title: n.title,
+  message: n.message,
+  due_date: dbOpt(n.dueDate),
+  kind: n.kind,
+  created_at: n.createdAt,
+  read_at: dbOpt(n.readAt),
+});
+
+export const mapRowToUserNotification = (r: DbRow): UserNotification => ({
+  id: str(r.id),
+  userId: str(r.user_id),
+  teamId: str(r.team_id),
+  taskId: r.task_id == null ? null : str(r.task_id),
+  title: str(r.title),
+  message: str(r.message),
+  dueDate: r.due_date == null ? null : str(r.due_date),
+  kind: (str(r.kind, 'task_created') === 'task_due_updated' ? 'task_due_updated' : 'task_created') as UserNotificationKind,
+  createdAt: str(r.created_at),
+  readAt: r.read_at == null ? null : str(r.read_at),
 });
 
 export const mapLoginNoticeToRow = (n: LoginNotice): DbRow => ({
@@ -492,11 +551,13 @@ export interface RawTableData {
   tasks: DbRow[];
   submissions: DbRow[];
   notifications: DbRow[];
+  userNotifications?: DbRow[];
   meetings: DbRow[];
   feedbacks: DbRow[];
   chatMessages: DbRow[];
   requests: DbRow[];
   registrations: DbRow[];
+  registrationApprovals?: DbRow[];
   loginNotices: DbRow[];
   membershipHistory: DbRow[];
   dataConflicts: DbRow[];
@@ -542,11 +603,13 @@ export function assembleAppState(data: RawTableData, currentUserId: string | nul
     tasks: data.tasks.map(mapRowToTask),
     submissions: data.submissions.map(mapRowToSubmission),
     notifications: data.notifications.map(mapRowToNotification),
+    userNotifications: (data.userNotifications ?? []).map(mapRowToUserNotification),
     meetings: data.meetings.map(mapRowToMeeting),
     feedbacks: data.feedbacks.map(mapRowToFeedback),
     chatMessages: data.chatMessages.map(mapRowToChatMessage),
     requests: data.requests.map(mapRowToRequest),
     registrations,
+    registrationApprovals: (data.registrationApprovals ?? []).map(mapRowToApproval),
     loginNotices: data.loginNotices.map(mapRowToLoginNotice),
     reservations,
     membershipHistory: data.membershipHistory.map(mapRowToMembershipHistory),
@@ -584,11 +647,13 @@ export interface AppStateDiff {
   tasks: EntityDiff<TaskItem>;
   submissions: EntityDiff<SubmissionItem>;
   notifications: EntityDiff<SubmissionNotification>;
+  userNotifications: EntityDiff<UserNotification>;
   meetings: EntityDiff<MeetingItem>;
   feedbacks: EntityDiff<FeedbackItem>;
   chatMessages: EntityDiff<ChatMessage>;
   requests: EntityDiff<ProjectRequest>;
   registrations: EntityDiff<ProjectRegistration>;
+  registrationApprovals: EntityDiff<RegistrationApproval>;
   loginNotices: EntityDiff<LoginNotice>;
   membershipHistory: EntityDiff<MembershipHistoryEntry>;
   dataConflicts: EntityDiff<DataConflictRecord>;
@@ -660,11 +725,13 @@ export function computeAppStateDiff(prev: AppState, next: AppState): AppStateDif
     tasks: diffById(prev.tasks, next.tasks),
     submissions: diffById(prev.submissions, next.submissions),
     notifications: diffById(prev.notifications, next.notifications),
+    userNotifications: diffById(prev.userNotifications ?? [], next.userNotifications ?? []),
     meetings: diffById(prev.meetings, next.meetings),
     feedbacks: diffById(prev.feedbacks, next.feedbacks),
     chatMessages: diffById(prev.chatMessages, next.chatMessages),
     requests: diffById(prev.requests, next.requests),
     registrations: diffById(prev.registrations, next.registrations),
+    registrationApprovals: diffById(prev.registrationApprovals ?? [], next.registrationApprovals ?? []),
     loginNotices: diffById(prev.loginNotices, next.loginNotices),
     membershipHistory: diffById(prev.membershipHistory, next.membershipHistory),
     dataConflicts: diffById(prev.dataConflicts, next.dataConflicts),
@@ -687,6 +754,8 @@ export function isAppStateDiffEmpty(d: AppStateDiff): boolean {
     d.submissions.deletes.length === 0 &&
     d.notifications.upserts.length === 0 &&
     d.notifications.deletes.length === 0 &&
+    d.userNotifications.upserts.length === 0 &&
+    d.userNotifications.deletes.length === 0 &&
     d.meetings.upserts.length === 0 &&
     d.meetings.deletes.length === 0 &&
     d.feedbacks.upserts.length === 0 &&
@@ -697,6 +766,8 @@ export function isAppStateDiffEmpty(d: AppStateDiff): boolean {
     d.requests.deletes.length === 0 &&
     d.registrations.upserts.length === 0 &&
     d.registrations.deletes.length === 0 &&
+    d.registrationApprovals.upserts.length === 0 &&
+    d.registrationApprovals.deletes.length === 0 &&
     d.loginNotices.upserts.length === 0 &&
     d.loginNotices.deletes.length === 0 &&
     d.membershipHistory.upserts.length === 0 &&

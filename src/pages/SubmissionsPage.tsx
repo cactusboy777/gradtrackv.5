@@ -7,6 +7,7 @@ import {
   getTeamById,
   getVisibleSubmissions,
   isFormerTeamMember,
+  isProjectDoctor,
 } from '../data/projectStore';
 
 const STATUS_BADGE: Record<SubmissionStatus, { label: string; className: string }> = {
@@ -66,7 +67,9 @@ export function SubmissionsPage() {
   };
 
   const supervisedTeams =
-    can('requests.manage') || isPreviewMode
+    effectiveUser.role === 'doctor' && !isPreviewMode
+      ? state.teams.filter((t) => isProjectDoctor(state, effectiveUser, t))
+      : can('requests.manage') || isPreviewMode
       ? state.teams
       : state.teams.filter((t) => t.id === activeTeamId);
 

@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Bell,
   Calendar,
+  CalendarDays,
   CheckSquare,
   ClipboardCheck,
   Eye,
@@ -68,6 +69,7 @@ export function getPortalNavItems(
         shortLabel: 'الاستمارات',
         icon: ClipboardCheck,
       },
+      { path: '/admin/calendar', label: 'التقويم', shortLabel: 'التقويم', icon: CalendarDays },
       { path: '/admin/audit', label: 'سجل التدقيق', shortLabel: 'التدقيق', icon: History },
     ];
   }
@@ -137,6 +139,13 @@ export function getPortalNavItems(
     icon: Calendar,
   });
 
+  items.push({
+    path: `${prefix}/calendar`,
+    label: 'التقويم',
+    shortLabel: 'التقويم',
+    icon: CalendarDays,
+  });
+
   if (check('chat.use')) {
     items.push({
       path: `${prefix}/chat`,
@@ -166,10 +175,12 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
     toggleTheme,
     resetDemoData,
     dismissLoginNotice,
+    markTaskNotificationRead,
     toast,
     dismissToast,
   } = useStore();
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   if (!currentUser || !effectiveUser) return null;
 
@@ -185,6 +196,117 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
   const initialChar = currentUser.name.replace(/^د\.\s*/, '').charAt(0);
   const isAdminAccount = currentUser.role === 'admin';
   const registrationPath = `${getPortalHomePath(effectiveUser.role)}/registration`;
+  const calendarPath = `${getPortalHomePath(effectiveUser.role)}/calendar`;
+  const myTaskNotifications = (state.userNotifications ?? [])
+    .filter((n) => n.userId === effectiveUser.id)
+    .slice()
+    .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  const unreadTaskNotifCount = myTaskNotifications.filter((n) => !n.readAt).length;
+
+  const renderNotificationBell = (placement: 'top' | 'bottom') => (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setNotifOpen((prev) => !prev)}
+        aria-label="إشعارات المهام"
+        aria-expanded={notifOpen}
+        title="إشعارات اليوم النهائي للتسليم"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:text-slate-300 dark:hover:bg-slate-800"
+      >
+        <Bell className="h-4 w-4" aria-hidden="true" />
+        {unreadTaskNotifCount > 0 && (
+          <span
+            data-testid="task-notif-badge"
+            className="tabular-nums absolute -top-1 -left-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C8372D] px-1 text-[10px] font-extrabold text-white"
+          >
+            {unreadTaskNotifCount > 9 ? '9+' : unreadTaskNotifCount}
+          </span>
+        )}
+      </button>
+
+      {notifOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="إغلاق قائمة الإشعارات"
+            onClick={() => setNotifOpen(false)}
+            className="fixed inset-0 z-40 cursor-default bg-transparent"
+          />
+          <div
+            role="region"
+            aria-label="قائمة إشعارات المهام"
+            className={`absolute left-0 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#DDE4EF] bg-white text-right shadow-xl dark:border-[#24344D] dark:bg-[#131E32] ${
+              placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
+            }`}
+          >
+            <div className="flex items-center justify-between border-b border-[#DDE4EF] px-3.5 py-2.5 dark:border-[#24344D]">
+              <span className="text-xs font-extrabold text-[#14233A] dark:text-white">
+                إشعارات اليوم النهائي للتسليم
+              </span>
+              {unreadTaskNotifCount > 0 && (
+                <span className="rounded-full bg-[#F5A623]/20 px-2 py-0.5 text-[10px] font-bold text-[#A86A00] dark:text-amber-300">
+                  {unreadTaskNotifCount} جديد
+                </span>
+              )}
+            </div>
+
+            {myTaskNotifications.length === 0 ? (
+              <p className="px-4 py-6 text-center text-xs text-[#5D6B82] dark:text-slate-400">
+                لا توجد إشعارات مهام حالياً.
+              </p>
+            ) : (
+              <ul className="max-h-72 divide-y divide-[#DDE4EF] overflow-y-auto dark:divide-[#24344D]">
+                {myTaskNotifications.slice(0, 8).map((n) => (
+                  <li
+                    key={n.id}
+                    className={`px-3.5 py-2.5 ${n.readAt ? '' : 'bg-[#F5A623]/10 dark:bg-amber-950/20'}`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!n.readAt) markTaskNotificationRead(n.id);
+                        }}
+                        className="text-right text-xs font-bold text-[#14233A] hover:text-[#1F5FAE] dark:text-white"
+                      >
+                        {n.title || 'مهمة جديدة'}
+                      </button>
+                      {!n.readAt && !isPreviewMode && (
+                        <button
+                          type="button"
+                          onClick={() => markTaskNotificationRead(n.id)}
+                          className="shrink-0 rounded-md bg-[#1F5FAE]/10 px-2 py-0.5 text-[10px] font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/20 dark:text-blue-300"
+                        >
+                          مقروء
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#5D6B82] dark:text-slate-300">
+                      {n.message}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="border-t border-[#DDE4EF] p-2.5 dark:border-[#24344D]">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(false);
+                  navigate(calendarPath);
+                }}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#1F5FAE]/10 px-3 py-2 text-xs font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/20 dark:text-blue-300"
+              >
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>فتح التقويم وكل الإشعارات</span>
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   const activeLoginNotices =
     isPreviewMode || (effectiveUser.role === 'student' && !studentIsActive)
@@ -208,6 +330,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
           </span>
         </div>
         <div className="flex items-center gap-2">
+          {renderNotificationBell('bottom')}
           <button
             type="button"
             onClick={toggleTheme}
@@ -356,6 +479,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
                   </p>
                 </div>
               </div>
+              {renderNotificationBell('top')}
               <button
                 type="button"
                 onClick={toggleTheme}

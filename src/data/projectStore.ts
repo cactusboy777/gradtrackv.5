@@ -237,8 +237,23 @@ export interface ProjectRegistration {
   doctorSignatureName?: string;
   reviewerName?: string;
   reviewNote?: string;
+  doctor1Id?: string | null;
+  doctor2Id?: string | null;
   assistantDoctorId?: string;
   assistantDoctorName?: string;
+}
+
+export type ApprovalSlot = 'first' | 'second';
+
+export interface RegistrationApproval {
+  id: string;
+  registrationId: string;
+  teamId: string;
+  doctorId: string;
+  doctorSlot: ApprovalSlot;
+  decision: 'approved' | 'rejected' | 'needs_edit';
+  note?: string;
+  createdAt: string;
 }
 
 export interface LoginNotice {
@@ -268,6 +283,7 @@ export interface Team {
   code: string;
   title: string;
   doctorId: string | null;
+  secondDoctorId?: string | null;
   leaderId: string | null;
   chatMemberIds: string[];
 }
@@ -305,6 +321,21 @@ export interface SubmissionNotification {
   fileName: string;
   createdAt: string;
   readByIds: string[];
+}
+
+export type UserNotificationKind = 'task_created' | 'task_due_updated';
+
+export interface UserNotification {
+  id: string;
+  userId: string;
+  teamId: string;
+  taskId?: string | null;
+  title: string;
+  message: string;
+  dueDate?: string | null;
+  kind: UserNotificationKind;
+  createdAt: string;
+  readAt?: string | null;
 }
 
 export interface MeetingItem {
@@ -446,11 +477,13 @@ export interface AppState {
   tasks: TaskItem[];
   submissions: SubmissionItem[];
   notifications: SubmissionNotification[];
+  userNotifications: UserNotification[];
   meetings: MeetingItem[];
   feedbacks: FeedbackItem[];
   chatMessages: ChatMessage[];
   requests: ProjectRequest[];
   registrations: ProjectRegistration[];
+  registrationApprovals: RegistrationApproval[];
   loginNotices: LoginNotice[];
   reservations: StudentReservation[];
   membershipHistory: MembershipHistoryEntry[];
@@ -466,8 +499,8 @@ export interface ActionResult {
   failingRows?: Record<number, { code?: string; phone?: string }>;
 }
 
-export const MAX_GROUP_MEMBERS = 13;
-export const MAX_TEAM_STUDENTS = MAX_GROUP_MEMBERS - 1;
+export const MAX_GROUP_MEMBERS = 14;
+export const MAX_TEAM_STUDENTS = 12;
 export const STORAGE_KEY = 'egi_graduation_platform_state_v5';
 
 export const PORTAL_CREDENTIALS: Record<
@@ -607,6 +640,7 @@ export function canStudentAccessRoute(
   const check = (key: PermissionKey) => can(user, key, state.rolePermissions);
   if (cleanPath === '/student') return true;
   if (cleanPath === '/student/tasks') return true;
+  if (cleanPath === '/student/calendar') return true;
   if (cleanPath === '/student/new-task') return check('tasks.create');
   if (cleanPath === '/student/submissions') {
     return (
@@ -1041,6 +1075,7 @@ export function createSeedState(): AppState {
       code: 'GP-2026-01',
       title: 'نظام إدارة مواعيد العيادات الذكي',
       doctorId: 'u-doctor-khaled',
+      secondDoctorId: 'USR-DR-101-A',
       leaderId: 'u-leader-mona',
       chatMemberIds: [
         'u-doctor-khaled',
@@ -1059,6 +1094,7 @@ export function createSeedState(): AppState {
       code: 'GP-2026-02',
       title: 'نظام تتبع سلسلة الإمداد بالذكاء الاصطناعي',
       doctorId: 'u-doctor-khaled',
+      secondDoctorId: 'USR-DR-101-A',
       leaderId: null,
       chatMemberIds: [
         'u-doctor-khaled',
@@ -1469,11 +1505,13 @@ export function createSeedState(): AppState {
     tasks,
     submissions,
     notifications,
+    userNotifications: [],
     meetings,
     feedbacks,
     chatMessages,
     requests,
     registrations: [],
+    registrationApprovals: [],
     loginNotices: [],
     reservations: [],
     membershipHistory,
@@ -1487,6 +1525,8 @@ export function normalizeAppStateArrays(raw: AppState): AppState {
   return {
     ...raw,
     registrations: Array.isArray(raw.registrations) ? raw.registrations : [],
+    registrationApprovals: Array.isArray(raw.registrationApprovals) ? raw.registrationApprovals : [],
+    userNotifications: Array.isArray(raw.userNotifications) ? raw.userNotifications : [],
     loginNotices: Array.isArray(raw.loginNotices) ? raw.loginNotices : [],
     reservations: Array.isArray(raw.reservations) ? raw.reservations : [],
     membershipHistory: Array.isArray(raw.membershipHistory) ? raw.membershipHistory : [],
@@ -1701,11 +1741,13 @@ export function createEmptyAppState(): AppState {
     tasks: [],
     submissions: [],
     notifications: [],
+    userNotifications: [],
     meetings: [],
     feedbacks: [],
     chatMessages: [],
     requests: [],
     registrations: [],
+    registrationApprovals: [],
     loginNotices: [],
     reservations: [],
     membershipHistory: [],
@@ -1789,15 +1831,55 @@ export function resolveTeamId(state: AppState, user: User | null, preferredTeamI
   if (preferredTeamId && state.teams.some((t) => t.id === preferredTeamId)) {
     return preferredTeamId;
   }
+  if (user?.role === 'doctor') {
+    const supervised = state.teams.find((t) => isProjectDoctor(state, user, t));
+    if (supervised) return supervised.id;
+  }
   if (user?.teamId && state.teams.some((t) => t.id === user.teamId)) {
     return user.teamId;
   }
   return state.teams[0]?.id ?? 'team-1';
 }
 
+function isOutsideDoctorScope(state: AppState, actor: User, teamId: string | null | undefined): boolean {
+  return actor.role === 'doctor' && !isProjectDoctor(state, actor, teamId);
+}
+
 export function getTeamById(state: AppState, teamId: string | null | undefined): Team | undefined {
   if (!teamId) return undefined;
   return state.teams.find((t) => t.id === teamId);
+}
+
+export function getRegistrationDoctorIds(
+  state: AppState,
+  reg: ProjectRegistration | null | undefined
+): { firstId: string | null; secondId: string | null } {
+  if (!reg) return { firstId: null, secondId: null };
+  const team = getTeamById(state, reg.teamId);
+  const firstId = reg.doctor1Id || team?.doctorId || null;
+  const secondId =
+    reg.doctor2Id ||
+    reg.assistantDoctorId ||
+    team?.secondDoctorId ||
+    null;
+  return {
+    firstId,
+    secondId: secondId && secondId !== firstId ? secondId : team?.secondDoctorId && team.secondDoctorId !== firstId ? team.secondDoctorId : secondId,
+  };
+}
+
+export function isProjectDoctor(
+  state: AppState,
+  user: User | null | undefined,
+  teamOrId: Team | string | null | undefined
+): boolean {
+  if (!user || user.role !== 'doctor') return false;
+  const team = typeof teamOrId === 'string' ? getTeamById(state, teamOrId) : teamOrId;
+  if (!team) return false;
+  if (team.doctorId === user.id || team.secondDoctorId === user.id) return true;
+  const reg = state.registrations.find((r) => r.teamId === team.id);
+  const ids = getRegistrationDoctorIds(state, reg);
+  return ids.firstId === user.id || ids.secondId === user.id;
 }
 
 export function getTeamMembers(state: AppState, teamId: string): User[] {
@@ -1815,6 +1897,7 @@ export function getVisibleTasks(
 ): TaskItem[] {
   if (isInactiveStudent(user, state)) return [];
   const teamId = resolveTeamId(state, user, teamIdOverride);
+  if (isOutsideDoctorScope(state, user, teamId)) return [];
   const teamTasks = state.tasks.filter((t) => t.teamId === teamId);
   if (can(user, 'tasks.view_all', state.rolePermissions)) {
     return teamTasks;
@@ -1829,6 +1912,7 @@ export function getVisibleSubmissions(
 ): SubmissionItem[] {
   if (isInactiveStudent(user, state)) return [];
   const teamId = resolveTeamId(state, user, teamIdOverride);
+  if (isOutsideDoctorScope(state, user, teamId)) return [];
   const teamSubs = state.submissions.filter((s) => s.teamId === teamId);
   if (can(user, 'submissions.view_all', state.rolePermissions)) {
     return teamSubs;
@@ -1841,7 +1925,9 @@ export function getTeamMeetings(
   teamId: string,
   viewer?: User | null
 ): MeetingItem[] {
-  if (viewer && isInactiveStudent(viewer, state)) return [];
+  if (viewer && (isInactiveStudent(viewer, state) || isOutsideDoctorScope(state, viewer, teamId))) {
+    return [];
+  }
   return state.meetings.filter((m) => m.teamId === teamId);
 }
 
@@ -1850,7 +1936,9 @@ export function getVisibleChatMessages(
   viewer: User | null | undefined,
   teamId: string
 ): ChatMessage[] {
-  if (!viewer || isInactiveStudent(viewer, state)) return [];
+  if (!viewer || isInactiveStudent(viewer, state) || isOutsideDoctorScope(state, viewer, teamId)) {
+    return [];
+  }
   return state.chatMessages.filter((m) => m.teamId === teamId);
 }
 
@@ -1859,7 +1947,9 @@ export function getNextApprovedMeeting(
   teamId: string,
   viewer?: User | null
 ): MeetingItem | null {
-  if (viewer && isInactiveStudent(viewer, state)) return null;
+  if (viewer && (isInactiveStudent(viewer, state) || isOutsideDoctorScope(state, viewer, teamId))) {
+    return null;
+  }
   const approved = state.meetings
     .filter((m) => m.teamId === teamId && m.status === 'approved')
     .slice()
@@ -1952,6 +2042,21 @@ export function createTaskAction(
     priority: TaskPriority;
   }
 ): ActionResult {
+  return createBulkTasksAction(state, actor, { ...payload, assigneeIds: [payload.assigneeId] });
+}
+
+export function createBulkTasksAction(
+  state: AppState,
+  actor: User,
+  payload: {
+    teamId?: string;
+    title: string;
+    description: string;
+    assigneeIds: string[];
+    dueDate: string;
+    priority: TaskPriority;
+  }
+): ActionResult {
   if (isInactiveStudent(actor, state)) {
     return { ok: false, error: 'حسابك غير مفعل بعد بانتظار اعتماد الدكتور لاستمارة المشروع.', state };
   }
@@ -1959,6 +2064,13 @@ export function createTaskAction(
     return { ok: false, error: 'ليست لديك صلاحية إنشاء مهام جديدة.', state };
   }
   const teamId = resolveTeamId(state, actor, payload.teamId);
+  if (!isProjectDoctor(state, actor, teamId) && actor.role !== 'admin') {
+    const team = getTeamById(state, teamId);
+    const isOwnTeam = Boolean(actor.teamId && actor.teamId === teamId && team);
+    if (!isOwnTeam) {
+      return { ok: false, error: 'لا يمكنك إنشاء مهام خارج فريقك أو مشروعك.', state };
+    }
+  }
   const title = payload.title.trim();
   const description = payload.description.trim();
   if (!title) {
@@ -1967,39 +2079,43 @@ export function createTaskAction(
   if (!description) {
     return { ok: false, error: 'يرجى إدخال وصف المهمة.', state };
   }
-  if (!payload.assigneeId) {
-    return { ok: false, error: 'يرجى اختيار العضو المسند إليه المهمة.', state };
+  const uniqueAssignees = Array.from(new Set(payload.assigneeIds.filter(Boolean)));
+  if (uniqueAssignees.length === 0) {
+    return { ok: false, error: 'يرجى اختيار الطالب المسند إليه المهمة أو كل طلاب الفريق.', state };
   }
-  if (!payload.dueDate) {
-    return { ok: false, error: 'يرجى تحديد تاريخ الاستحقاق.', state };
+  if (!payload.dueDate || !/^\d{4}-\d{2}-\d{2}$/.test(payload.dueDate)) {
+    return { ok: false, error: 'يرجى تحديد اليوم النهائي للتسليم بتاريخ صحيح.', state };
   }
-  const assigneeExists = state.users.some(
-    (u) =>
-      u.id === payload.assigneeId &&
-      u.teamId === teamId &&
-      (u.role === 'leader' || (u.role === 'student' && isStudentActive(u, state)))
-  );
-  if (!assigneeExists) {
-    return { ok: false, error: 'العضو المحدد غير نشط أو غير مسجل ضمن أعضاء هذا الفريق المعتمد.', state };
+  for (const assigneeId of uniqueAssignees) {
+    const assigneeExists = state.users.some(
+      (u) =>
+        u.id === assigneeId &&
+        u.teamId === teamId &&
+        (u.role === 'leader' || (u.role === 'student' && isStudentActive(u, state)))
+    );
+    if (!assigneeExists) {
+      return { ok: false, error: 'أحد الأعضاء المحددين غير نشط أو غير مسجل ضمن أعضاء هذا الفريق المعتمد.', state };
+    }
   }
 
-  const newTask: TaskItem = {
-    id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  const baseTs = Date.now();
+  const newTasks: TaskItem[] = uniqueAssignees.map((assigneeId, idx) => ({
+    id: `t-${baseTs}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
     teamId,
     title,
     description,
-    assigneeId: payload.assigneeId,
+    assigneeId,
     dueDate: payload.dueDate,
     priority: payload.priority,
     status: 'todo',
     createdAt: new Date().toISOString().slice(0, 10),
-  };
+  }));
 
   return {
     ok: true,
     state: {
       ...state,
-      tasks: [newTask, ...state.tasks],
+      tasks: [...newTasks, ...state.tasks],
     },
   };
 }
@@ -2016,6 +2132,9 @@ export function transitionTaskStatusAction(
   const task = state.tasks.find((t) => t.id === taskId);
   if (!task) {
     return { ok: false, error: 'المهمة غير موجودة.', state };
+  }
+  if (isOutsideDoctorScope(state, actor, task.teamId)) {
+    return { ok: false, error: 'لا يمكنك تعديل مهام خارج مشروعك.', state };
   }
   if (!can(actor, 'tasks.view_all', state.rolePermissions) && task.assigneeId !== actor.id) {
     return { ok: false, error: 'لا يمكنك تعديل مهمة غير مسندة إليك.', state };
@@ -2103,6 +2222,9 @@ export function reviewSubmissionAction(
   if (!target) {
     return { ok: false, error: 'التسليم غير موجود.', state };
   }
+  if (isOutsideDoctorScope(state, actor, target.teamId)) {
+    return { ok: false, error: 'لا يمكنك تقييم تسليمات خارج مشروعك.', state };
+  }
 
   let nextFeedbacks = state.feedbacks;
   const trimmedComment = comment?.trim();
@@ -2149,6 +2271,9 @@ export function createFeedbackAction(
   if (!comment) return { ok: false, error: 'يرجى كتابة نص الملاحظة.', state };
 
   const teamId = resolveTeamId(state, actor, payload.teamId);
+  if (isOutsideDoctorScope(state, actor, teamId)) {
+    return { ok: false, error: 'لا يمكنك إضافة ملاحظات خارج مشروعك.', state };
+  }
   const entry: FeedbackItem = {
     id: `fb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     teamId,
@@ -2208,6 +2333,9 @@ export function createMeetingAction(
   }
 
   const teamId = resolveTeamId(state, actor, payload.teamId);
+  if (isOutsideDoctorScope(state, actor, teamId)) {
+    return { ok: false, error: 'لا يمكنك إضافة اجتماعات خارج مشروعك.', state };
+  }
   const autoApproved = can(actor, 'meetings.approve', state.rolePermissions);
   const newMeeting: MeetingItem = {
     id: `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2240,9 +2368,12 @@ export function approveMeetingAction(
   if (!can(actor, 'meetings.approve', state.rolePermissions)) {
     return { ok: false, error: 'ليست لديك صلاحية اعتماد الاجتماعات.', state };
   }
-  const exists = state.meetings.some((m) => m.id === meetingId);
-  if (!exists) {
+  const targetMeeting = state.meetings.find((m) => m.id === meetingId);
+  if (!targetMeeting) {
     return { ok: false, error: 'الاجتماع غير موجود.', state };
+  }
+  if (isOutsideDoctorScope(state, actor, targetMeeting.teamId)) {
+    return { ok: false, error: 'لا يمكنك اعتماد اجتماعات خارج مشروعك.', state };
   }
   return {
     ok: true,
@@ -2266,9 +2397,12 @@ export function deleteMeetingAction(
   if (!can(actor, 'meetings.delete', state.rolePermissions)) {
     return { ok: false, error: 'ليست لديك صلاحية حذف الاجتماعات.', state };
   }
-  const exists = state.meetings.some((m) => m.id === meetingId);
-  if (!exists) {
+  const targetMeeting = state.meetings.find((m) => m.id === meetingId);
+  if (!targetMeeting) {
     return { ok: false, error: 'الاجتماع غير موجود.', state };
+  }
+  if (isOutsideDoctorScope(state, actor, targetMeeting.teamId)) {
+    return { ok: false, error: 'لا يمكنك حذف اجتماعات خارج مشروعك.', state };
   }
   return {
     ok: true,
@@ -2290,9 +2424,12 @@ export function toggleFeedbackResolvedAction(
   if (!can(actor, 'feedback.view', state.rolePermissions)) {
     return { ok: false, error: 'ليست لديك صلاحية تحديث حالة الملاحظة.', state };
   }
-  const exists = state.feedbacks.some((f) => f.id === feedbackId);
-  if (!exists) {
+  const targetFeedback = state.feedbacks.find((f) => f.id === feedbackId);
+  if (!targetFeedback) {
     return { ok: false, error: 'الملاحظة غير موجودة.', state };
+  }
+  if (isOutsideDoctorScope(state, actor, targetFeedback.teamId)) {
+    return { ok: false, error: 'لا يمكنك تحديث ملاحظات خارج مشروعك.', state };
   }
   return {
     ok: true,
@@ -2318,8 +2455,14 @@ export function sendChatMessageAction(
     return { ok: false, error: 'ليست لديك صلاحية استخدام المحادثة الجماعية.', state };
   }
   const teamId = resolveTeamId(state, actor, teamIdOverride);
+  if (isOutsideDoctorScope(state, actor, teamId)) {
+    return { ok: false, error: 'لا يمكنك المشاركة في محادثة مشروع لا تشرف عليه.', state };
+  }
   const team = getTeamById(state, teamId);
-  if (!team || !team.chatMemberIds.includes(actor.id)) {
+  if (
+    !team ||
+    (!team.chatMemberIds.includes(actor.id) && !isProjectDoctor(state, actor, teamId))
+  ) {
     return { ok: false, error: 'لست عضواً في هذه المجموعة.', state };
   }
   const text = rawText.trim();
@@ -2587,7 +2730,7 @@ export function isFormerTeamMember(
 ): boolean {
   if (!userId || !teamId) return false;
   const team = getTeamById(state, teamId);
-  if (team?.doctorId === userId) return false;
+  if (team?.doctorId === userId || team?.secondDoctorId === userId) return false;
   const user = state.users.find((u) => u.id === userId);
   if (user && (user.role === 'doctor' || user.role === 'admin')) return false;
   if (user && user.teamId === teamId) return false;
@@ -2667,6 +2810,9 @@ export function addChatMemberAction(
     return { ok: false, error: 'ليست لديك صلاحية إدارة أعضاء المجموعة.', state };
   }
   const teamId = resolveTeamId(state, actor, teamIdOverride);
+  if (isOutsideDoctorScope(state, actor, teamId)) {
+    return { ok: false, error: 'لا يمكنك إدارة مجموعة مشروع لا تشرف عليه.', state };
+  }
   const team = getTeamById(state, teamId);
   if (!team) {
     return { ok: false, error: 'الفريق غير موجود.', state };
@@ -2684,6 +2830,9 @@ export function addChatMemberAction(
   }
   if (team.chatMemberIds.includes(personId)) {
     return { ok: false, error: 'هذا العضو مضاف بالفعل في المجموعة.', state };
+  }
+  if (isOutsideDoctorScope(state, actor, teamId)) {
+    return { ok: false, error: 'لا يمكنك إدارة مجموعة مشروع لا تشرف عليه.', state };
   }
 
   if (person.role === 'student' || person.role === 'leader') {
@@ -2735,8 +2884,11 @@ export function removeChatMemberAction(
   if (!team) {
     return { ok: false, error: 'الفريق غير موجود.', state };
   }
-  if (personId === team.doctorId || personId === actor.id) {
-    return { ok: false, error: 'لا يمكن إزالة المشرف الأكاديمي من المجموعة.', state };
+  if (isOutsideDoctorScope(state, actor, teamId)) {
+    return { ok: false, error: 'لا يمكنك إدارة مجموعة مشروع لا تشرف عليه.', state };
+  }
+  if (personId === team.doctorId || personId === team.secondDoctorId || personId === actor.id) {
+    return { ok: false, error: 'لا يمكن إزالة أحد دكتوري المشروع من المجموعة.', state };
   }
   if (!team.chatMemberIds.includes(personId)) {
     return { ok: false, error: 'العضو غير موجود في المجموعة.', state };
@@ -2997,9 +3149,8 @@ export function removeStudentFromTeamAction(
   if (!team) return { ok: false, error: 'الفريق غير موجود.', state };
   const isAuthorized =
     actor.role === 'admin' ||
-    actor.role === 'doctor' ||
-    (actor.role === 'leader' && team.leaderId === actor.id) ||
-    can(actor, 'requests.manage', state.rolePermissions);
+    isProjectDoctor(state, actor, teamId) ||
+    (actor.role === 'leader' && team.leaderId === actor.id);
   if (!isAuthorized) {
     return { ok: false, error: 'ليست لديك صلاحية إزالة عضو من الفريق.', state };
   }
@@ -3296,6 +3447,9 @@ export function decideProjectRequestAction(
 
   // Handle Leave Request separately
   if (req.requestType === 'leave_request') {
+    if (isOutsideDoctorScope(state, actor, req.teamId)) {
+      return { ok: false, error: 'لا يمكنك البت في طلبات فريق لا تشرف عليه.', state };
+    }
     if (decision === 'needs_edit') {
       return { ok: false, error: 'طلب ترك الفريق يقبل القبول أو الرفض فقط.', state };
     }
@@ -3338,6 +3492,209 @@ export function decideProjectRequestAction(
     };
   }
 
+  const linkedDoctorReg = req.registrationId
+    ? state.registrations.find((r) => r.id === req.registrationId)
+    : undefined;
+
+  if (linkedDoctorReg && actor.role === 'doctor') {
+    const team = getTeamById(state, linkedDoctorReg.teamId);
+    const ids = getRegistrationDoctorIds(state, linkedDoctorReg);
+    const firstId = ids.firstId || team?.doctorId || null;
+    const secondId = ids.secondId || team?.secondDoctorId || null;
+
+    const slot: ApprovalSlot | null =
+      firstId && actor.id === firstId
+        ? 'first'
+        : secondId && actor.id === secondId
+        ? 'second'
+        : null;
+
+    if (!slot) {
+      return {
+        ok: false,
+        error: 'أنت لست أحد دكتوري هذا المشروع، لا يمكنك البت في استمارة هذا الفريق.',
+        state,
+      };
+    }
+    if (linkedDoctorReg.status !== 'pending') {
+      return {
+        ok: false,
+        error: 'تم حسم هذه الاستمارة بالفعل. بانتظار إعادة إرسالها من قائد الفريق.',
+        state,
+      };
+    }
+
+    if (decision === 'accepted') {
+      const conflicts = getRegistrationConflicts(state, linkedDoctorReg);
+      if (conflicts.length > 0) {
+        return {
+          ok: false,
+          error: `تعذر الاعتماد: ${conflicts[0].studentName} (${conflicts[0].studentCode}) — ${conflicts[0].reason}`,
+          state,
+        };
+      }
+    }
+
+    const todayVote = new Date().toISOString().slice(0, 10);
+    const vote: RegistrationApproval = {
+      id: `appr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      registrationId: linkedDoctorReg.id,
+      teamId: linkedDoctorReg.teamId,
+      doctorId: actor.id,
+      doctorSlot: slot,
+      decision:
+        decision === 'accepted' ? 'approved' : decision === 'needs_edit' ? 'needs_edit' : 'rejected',
+      note: trimmedNote || undefined,
+      createdAt: new Date().toISOString(),
+    };
+    const nextApprovals = [
+      ...state.registrationApprovals.filter(
+        (a) =>
+          !(a.registrationId === linkedDoctorReg.id && a.doctorSlot === slot)
+      ),
+      vote,
+    ];
+
+    const doc1 = firstId ? state.users.find((u) => u.id === firstId) : undefined;
+    const doc2 = secondId ? state.users.find((u) => u.id === secondId) : undefined;
+
+    if (decision === 'rejected' || decision === 'needs_edit') {
+      const studentIds = state.users
+        .filter((u) => u.role === 'student' && u.teamId === linkedDoctorReg.teamId)
+        .map((u) => u.id);
+      return {
+        ok: true,
+        state: {
+          ...state,
+          registrationApprovals: nextApprovals,
+          registrations: state.registrations.map((r) =>
+            r.id === linkedDoctorReg.id
+              ? {
+                  ...r,
+                  status: decision === 'rejected' ? 'rejected' : 'needs_edit',
+                  approvedAt: undefined,
+                  doctorSignatureName: undefined,
+                  reviewerName: undefined,
+                  reviewNote: trimmedNote || undefined,
+                }
+              : r
+          ),
+          requests: state.requests.map((r) =>
+            r.registrationId === linkedDoctorReg.id
+              ? { ...r, status: decision, reviewNote: trimmedNote || undefined }
+              : r
+          ),
+          loginNotices: state.loginNotices.filter(
+            (n) =>
+              !(
+                studentIds.includes(n.userId) &&
+                n.projectName === linkedDoctorReg.projectName
+              )
+          ),
+          reservations:
+            decision === 'rejected'
+              ? (state.reservations ?? []).filter(
+                  (res) => res.registrationId !== linkedDoctorReg.id
+                )
+              : state.reservations ?? [],
+        },
+      };
+    }
+
+    const firstApproved = nextApprovals.some(
+      (a) =>
+        a.registrationId === linkedDoctorReg.id &&
+        a.doctorSlot === 'first' &&
+        a.decision === 'approved'
+    );
+    const secondApproved = nextApprovals.some(
+      (a) =>
+        a.registrationId === linkedDoctorReg.id &&
+        a.doctorSlot === 'second' &&
+        a.decision === 'approved'
+    );
+
+    if (firstApproved && secondApproved && doc1 && doc2 && doc1.id !== doc2.id) {
+      const studentIds = state.users
+        .filter((u) => u.role === 'student' && u.teamId === linkedDoctorReg.teamId)
+        .map((u) => u.id);
+      const createdNotices: LoginNotice[] = studentIds.map((uid) => ({
+        id: `lnotice-${Date.now()}-${uid}`,
+        userId: uid,
+        projectName: linkedDoctorReg.projectName,
+        message: `تم تفعيل حسابك في مشروع ${linkedDoctorReg.projectName}`,
+        createdAt: todayVote,
+        dismissed: false,
+      }));
+      const keptNotices = state.loginNotices.filter(
+        (n) =>
+          !(studentIds.includes(n.userId) && n.projectName === linkedDoctorReg.projectName)
+      );
+      return {
+        ok: true,
+        state: {
+          ...state,
+          registrationApprovals: nextApprovals,
+          teams: state.teams.map((t) =>
+            t.id === linkedDoctorReg.teamId
+              ? {
+                  ...t,
+                  doctorId: doc1.id,
+                  secondDoctorId: doc2.id,
+                  chatMemberIds: Array.from(
+                    new Set([doc1.id, doc2.id, ...t.chatMemberIds])
+                  ).slice(0, MAX_GROUP_MEMBERS),
+                }
+              : t
+          ),
+          registrations: state.registrations.map((r) =>
+            r.id === linkedDoctorReg.id
+              ? {
+                  ...r,
+                  status: 'approved',
+                  approvedAt: todayVote,
+                  doctorSignatureName: doc1.name,
+                  reviewerName: doc2.name,
+                  coordinatorName: doc1.name,
+                  assistantDoctorName: doc2.name,
+                  assistantDoctorId: doc2.id,
+                  doctor1Id: doc1.id,
+                  doctor2Id: doc2.id,
+                  reviewNote: undefined,
+                }
+              : r
+          ),
+          requests: state.requests.map((r) =>
+            r.registrationId === linkedDoctorReg.id
+              ? { ...r, status: 'accepted', reviewNote: undefined }
+              : r
+          ),
+          loginNotices: [...createdNotices, ...keptNotices],
+        },
+      };
+    }
+
+    // Only one of the two doctors has approved so far
+    return {
+      ok: true,
+      state: {
+        ...state,
+        registrationApprovals: nextApprovals,
+        registrations: state.registrations.map((r) =>
+          r.id === linkedDoctorReg.id
+            ? {
+                ...r,
+                status: 'pending',
+                approvedAt: undefined,
+                doctorSignatureName: firstApproved && doc1 ? doc1.name : undefined,
+                reviewerName: secondApproved && doc2 ? doc2.name : undefined,
+              }
+            : r
+        ),
+      },
+    };
+  }
+
   const today = new Date().toISOString().slice(0, 10);
   const existingTargetReg = req.registrationId
     ? state.registrations.find((reg) => reg.id === req.registrationId)
@@ -3360,12 +3717,20 @@ export function decideProjectRequestAction(
         if (reg.id !== req.registrationId) return reg;
         targetReg = reg;
         if (decision === 'accepted') {
+          const ids = getRegistrationDoctorIds(state, reg);
+          const doc1Name =
+            state.users.find((u) => u.id === ids.firstId)?.name ??
+            reg.coordinatorName;
+          const doc2Name =
+            state.users.find((u) => u.id === ids.secondId)?.name ??
+            reg.assistantDoctorName ??
+            reg.reviewerName;
           return {
             ...reg,
             status: 'approved' as RegistrationStatus,
             approvedAt: today,
-            doctorSignatureName: actor.name,
-            reviewerName: actor.name,
+            doctorSignatureName: doc1Name,
+            reviewerName: doc2Name ?? doc1Name,
             reviewNote: undefined,
           };
         }
@@ -3569,6 +3934,7 @@ export interface RegistrationSubmitPayload {
   projectName: string;
   specialization: SpecializationType;
   students: RegistrationStudentRow[];
+  doctor1Id?: string | null;
   assistantDoctorId?: string;
   assistantDoctorName?: string;
 }
@@ -3582,11 +3948,7 @@ export function submitProjectRegistrationAction(
     return { ok: false, error: 'ليست لديك صلاحية إرسال استمارة تسجيل بحث التخرج.', state };
   }
 
-  const coordinatorName = payload.coordinatorName.trim();
   const projectName = payload.projectName.trim();
-  if (!coordinatorName) {
-    return { ok: false, error: 'يرجى إدخال اسم المنسق.', state };
-  }
   if (!projectName) {
     return { ok: false, error: 'يرجى إدخال اسم المشروع.', state };
   }
@@ -3704,23 +4066,56 @@ export function submitProjectRegistrationAction(
   }
 
   const existingTeam = actor.teamId ? getTeamById(state, actor.teamId) : undefined;
-  const fallbackDoctor = state.users.find((u) => u.role === 'doctor') ?? null;
-  const matchedDoctor =
-    state.users.find(
-      (u) => u.role === 'doctor' && u.name.trim() === coordinatorName
-    ) ??
+  const doctorUsers = state.users.filter((u) => u.role === 'doctor');
+  const fallbackDoctor = doctorUsers[0] ?? null;
+  const requestedDoctor1 =
+    (payload.doctor1Id
+      ? doctorUsers.find((u) => u.id === payload.doctor1Id)
+      : undefined) ??
+    doctorUsers.find((u) => u.name.trim() === payload.coordinatorName.trim()) ??
     (existingTeam?.doctorId
-      ? state.users.find((u) => u.id === existingTeam.doctorId)
-      : null) ??
+      ? state.users.find((u) => u.id === existingTeam.doctorId && u.role === 'doctor')
+      : undefined) ??
     fallbackDoctor;
+  const requestedDoctor2 =
+    (payload.assistantDoctorId
+      ? doctorUsers.find((u) => u.id === payload.assistantDoctorId)
+      : undefined) ??
+    (payload.assistantDoctorName
+      ? doctorUsers.find((u) => u.name.trim() === payload.assistantDoctorName!.trim())
+      : undefined) ??
+    (existingTeam?.secondDoctorId
+      ? doctorUsers.find((u) => u.id === existingTeam.secondDoctorId)
+      : undefined) ??
+    doctorUsers.find((u) => u.id !== requestedDoctor1?.id) ??
+    null;
+
+  if (!requestedDoctor1) {
+    return { ok: false, error: 'يرجى اختيار الدكتور الأول (المنسق) من قائمة الدكاترة.', state };
+  }
+  if (!requestedDoctor2 || requestedDoctor2.id === requestedDoctor1.id) {
+    return {
+      ok: false,
+      error: 'يرجى اختيار الدكتور الثاني (المراجع) بحيث يكون مختلفاً عن الدكتور الأول.',
+      state,
+    };
+  }
+
+  const coordinatorName = requestedDoctor1.name;
+  const assistantDoctorName = requestedDoctor2.name;
+  const assistantDoctorId = requestedDoctor2.id;
 
   const teamId = existingTeam ? existingTeam.id : `team-${Date.now()}`;
-  const doctorId = matchedDoctor?.id ?? existingTeam?.doctorId ?? null;
+  const doctorId = requestedDoctor1.id;
+  const secondDoctorId = requestedDoctor2.id;
 
-  const nextChatMemberIds = [
-    ...(doctorId ? [doctorId] : []),
-    ...enteredStudentIds.filter((id) => id !== doctorId),
-  ].slice(0, MAX_GROUP_MEMBERS);
+  const nextChatMemberIds = Array.from(
+    new Set([
+      doctorId,
+      secondDoctorId,
+      ...enteredStudentIds.filter((id) => id !== doctorId && id !== secondDoctorId),
+    ])
+  ).slice(0, MAX_GROUP_MEMBERS);
 
   const nextTeams: Team[] = existingTeam
     ? state.teams.map((t) =>
@@ -3729,6 +4124,7 @@ export function submitProjectRegistrationAction(
               ...t,
               title: projectName,
               doctorId,
+              secondDoctorId,
               leaderId: actor.id,
               chatMemberIds: nextChatMemberIds,
             }
@@ -3741,6 +4137,7 @@ export function submitProjectRegistrationAction(
           code: `GP-2026-${String(state.teams.length + 1).padStart(2, '0')}`,
           title: projectName,
           doctorId,
+          secondDoctorId,
           leaderId: actor.id,
           chatMemberIds: nextChatMemberIds,
         },
@@ -3779,11 +4176,24 @@ export function submitProjectRegistrationAction(
     nextState = resAssign.state;
   }
 
-  // Ensure chatMemberIds match exact entered students + doctor
+  // Ensure chatMemberIds match both project doctors + exact entered students
   nextState = {
     ...nextState,
     teams: nextState.teams.map((t) =>
-      t.id === teamId ? { ...t, chatMemberIds: nextChatMemberIds } : t
+      t.id === teamId
+        ? {
+            ...t,
+            doctorId,
+            secondDoctorId,
+            chatMemberIds: Array.from(
+              new Set([
+                doctorId,
+                secondDoctorId,
+                ...t.chatMemberIds.filter((id) => id !== doctorId && id !== secondDoctorId && enteredStudentIds.includes(id)),
+              ])
+            ).slice(0, MAX_GROUP_MEMBERS),
+          }
+        : t
     ),
   };
 
@@ -3802,8 +4212,10 @@ export function submitProjectRegistrationAction(
     students: validatedRows,
     status: 'pending',
     submittedAt: today,
-    assistantDoctorId: payload.assistantDoctorId,
-    assistantDoctorName: payload.assistantDoctorName,
+    doctor1Id: requestedDoctor1.id,
+    doctor2Id: requestedDoctor2.id,
+    assistantDoctorId,
+    assistantDoctorName,
   };
 
   const nextRegistrations = existingReg
@@ -3868,6 +4280,9 @@ export function submitProjectRegistrationAction(
     state: {
       ...nextState,
       registrations: nextRegistrations,
+      registrationApprovals: nextState.registrationApprovals.filter(
+        (a) => a.registrationId !== regId
+      ),
       requests: nextRequests,
       reservations: [...newReservations, ...keptReservations],
       loginNotices: filteredExistingNotices,
@@ -3989,28 +4404,38 @@ export function adminUpdateRegistrationAction(
   const today = getTodayIsoDate();
   const team = getTeamById(state, existing.teamId);
   const doctorId = team?.doctorId ?? state.users.find((u) => u.role === 'doctor')?.id ?? null;
-  const nextChatMemberIds = [
-    ...(doctorId ? [doctorId] : []),
-    ...enteredStudentIds.filter((id) => id !== doctorId),
-  ].slice(0, MAX_GROUP_MEMBERS);
+  const secondDocId =
+    team?.secondDoctorId && team.secondDoctorId !== doctorId
+      ? team.secondDoctorId
+      : state.users.find((u) => u.role === 'doctor' && u.id !== doctorId)?.id;
+  const secondDocUser = secondDocId
+    ? state.users.find((u) => u.id === secondDocId && u.role === 'doctor')
+    : undefined;
+  const nextChatMemberIds = Array.from(
+    new Set([
+      ...(doctorId ? [doctorId] : []),
+      ...(secondDocId ? [secondDocId] : []),
+      ...enteredStudentIds.filter((id) => id !== doctorId && id !== secondDocId),
+    ])
+  ).slice(0, MAX_GROUP_MEMBERS);
 
+  const firstDocName = state.users.find((u) => u.id === doctorId)?.name ?? coordinatorName;
+  const secondDocName = secondDocUser?.name ?? existing.assistantDoctorName;
   const nextReg: ProjectRegistration = {
     ...existing,
-    coordinatorName,
+    coordinatorName: firstDocName,
+    doctor1Id: doctorId,
+    doctor2Id: secondDocId ?? null,
+    assistantDoctorId: secondDocId,
+    assistantDoctorName: secondDocName,
     projectName,
     specialization: payload.specialization,
     students: validatedRows,
     status: payload.status,
     reviewNote: payload.reviewNote?.trim() || undefined,
     approvedAt: payload.status === 'approved' ? existing.approvedAt || today : undefined,
-    doctorSignatureName:
-      payload.status === 'approved'
-        ? existing.doctorSignatureName || coordinatorName
-        : undefined,
-    reviewerName:
-      payload.status === 'approved'
-        ? existing.reviewerName || actor.name
-        : undefined,
+    doctorSignatureName: payload.status === 'approved' ? firstDocName : undefined,
+    reviewerName: payload.status === 'approved' ? (secondDocName ?? firstDocName) : undefined,
   };
 
   const membersSummary = validatedRows
@@ -4494,7 +4919,7 @@ export function adminClearUserOverridesAction(
 export function adminCreateTeamAction(
   state: AppState,
   actor: User,
-  payload: { code: string; title: string; doctorId: string | null }
+  payload: { code: string; title: string; doctorId: string | null; secondDoctorId?: string | null }
 ): ActionResult {
   const denied = ensureAdminActor(actor, state);
   if (denied) return denied;
@@ -4506,15 +4931,25 @@ export function adminCreateTeamAction(
   if (state.teams.some((t) => t.code.toUpperCase() === code)) {
     return { ok: false, error: 'كود الفريق مسجل مسبقاً.', state };
   }
+  if (
+    payload.doctorId &&
+    payload.secondDoctorId &&
+    payload.doctorId === payload.secondDoctorId
+  ) {
+    return { ok: false, error: 'الدكتور الأول والدكتور الثاني يجب أن يكونا مختلفين.', state };
+  }
 
-  const chatMemberIds = payload.doctorId ? [payload.doctorId] : [];
+  const chatMemberIds = [payload.doctorId, payload.secondDoctorId].filter(
+    (id): id is string => Boolean(id)
+  );
   const newTeam: Team = {
     id: `team-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     code,
     title,
     doctorId: payload.doctorId,
+    secondDoctorId: payload.secondDoctorId ?? null,
     leaderId: null,
-    chatMemberIds,
+    chatMemberIds: Array.from(new Set(chatMemberIds)),
   };
 
   return {
@@ -4646,7 +5081,8 @@ export function adminSetTeamDoctorAction(
   state: AppState,
   actor: User,
   teamId: string,
-  doctorId: string | null
+  doctorId: string | null,
+  slot: 'first' | 'second' = 'first'
 ): ActionResult {
   const denied = ensureAdminActor(actor, state);
   if (denied) return denied;
@@ -4654,7 +5090,16 @@ export function adminSetTeamDoctorAction(
   const team = state.teams.find((t) => t.id === teamId);
   if (!team) return { ok: false, error: 'الفريق غير موجود.', state };
 
-  const previousDoctorId = team.doctorId;
+  const otherDoctorId = slot === 'first' ? team.secondDoctorId : team.doctorId;
+  if (doctorId && otherDoctorId && doctorId === otherDoctorId) {
+    return {
+      ok: false,
+      error: 'هذا الدكتور معيّن بالفعل في الخانة الأخرى لهذا المشروع.',
+      state,
+    };
+  }
+
+  const previousDoctorId = slot === 'first' ? team.doctorId : (team.secondDoctorId ?? null);
   if (previousDoctorId === doctorId) return { ok: true, state };
 
   if (doctorId) {
@@ -4675,19 +5120,47 @@ export function adminSetTeamDoctorAction(
   }
 
   const docUser = state.users.find((u) => u.id === doctorId);
+  const teamPatch =
+    slot === 'first' ? { doctorId } : { secondDoctorId: doctorId };
+
+  const linkedReg = state.registrations.find((r) => r.teamId === teamId);
+  const nextRegs = linkedReg
+    ? state.registrations.map((r) =>
+        r.id === linkedReg.id
+          ? slot === 'first'
+            ? {
+                ...r,
+                doctor1Id: doctorId,
+                coordinatorName: docUser ? docUser.name : r.coordinatorName,
+                doctorSignatureName: r.status === 'approved' ? (docUser?.name ?? undefined) : r.doctorSignatureName,
+              }
+            : {
+                ...r,
+                doctor2Id: doctorId,
+                assistantDoctorId: doctorId ?? undefined,
+                assistantDoctorName: docUser ? docUser.name : undefined,
+                reviewerName: r.status === 'approved' ? (docUser?.name ?? undefined) : r.reviewerName,
+              }
+          : r
+      )
+    : state.registrations;
+
   return {
     ok: true,
     state: {
       ...state,
       teams: state.teams.map((t) =>
-        t.id === teamId ? { ...t, doctorId, chatMemberIds: nextChatIds } : t
+        t.id === teamId ? { ...t, ...teamPatch, chatMemberIds: nextChatIds } : t
       ),
+      registrations: nextRegs,
       auditLogs: appendAudit(
         state,
         actor,
         'team_doctor_change',
         `${team.code}`,
-        docUser ? `تعيين ${docUser.name} مشرفاً أكاديمياً للفريق.` : 'إزالة المشرف عن الفريق.',
+        docUser
+          ? `تعيين ${docUser.name} ${slot === 'first' ? 'دكتوراً أول (منسقاً)' : 'دكتوراً ثانياً (مراجعاً)'} للفريق.`
+          : `إزالة الدكتور ${slot === 'first' ? 'الأول' : 'الثاني'} عن الفريق.`,
         doctorId ?? undefined
       ),
     },

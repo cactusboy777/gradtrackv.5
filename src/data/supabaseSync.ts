@@ -19,6 +19,7 @@ import {
   mapSubmissionToRow,
   mapTaskToRow,
   mapTeamToRow,
+  mapUserNotificationToRow,
   mapUserToProfileRow,
 } from './supabaseMappers';
 import type { AppState } from './projectStore';
@@ -34,11 +35,13 @@ export const LIVE_SYNC_TABLES = [
   'tasks',
   'submissions',
   'notifications',
+  'task_notifications',
   'meetings',
   'feedbacks',
   'chat_messages',
   'requests',
   'registrations',
+  'registration_approvals',
   'login_notices',
   'leader_notices',
   'membership_history',
@@ -75,11 +78,13 @@ export async function fetchRawTableData(): Promise<RawTableData> {
     tasks,
     submissions,
     notifications,
+    userNotifications,
     meetings,
     feedbacks,
     chatMessages,
     requests,
     registrations,
+    registrationApprovals,
     loginNotices,
     membershipHistory,
     dataConflicts,
@@ -93,11 +98,13 @@ export async function fetchRawTableData(): Promise<RawTableData> {
     fetchAllRows('tasks', { column: 'seq', ascending: false }),
     fetchAllRows('submissions', { column: 'seq', ascending: false }),
     fetchAllRows('notifications', { column: 'seq', ascending: false }),
+    fetchAllRows('task_notifications', { column: 'created_at', ascending: false }),
     fetchAllRows('meetings', { column: 'seq', ascending: false }),
     fetchAllRows('feedbacks', { column: 'seq', ascending: false }),
     fetchAllRows('chat_messages', { column: 'seq', ascending: true }),
     fetchAllRows('requests', { column: 'seq', ascending: false }),
     fetchAllRows('registrations', { column: 'seq', ascending: false }),
+    fetchAllRows('registration_approvals', { column: 'created_at', ascending: false }),
     fetchAllRows('login_notices', { column: 'seq', ascending: false }),
     fetchAllRows('membership_history', { column: 'seq', ascending: false }),
     fetchAllRows('data_conflicts', { column: 'seq', ascending: false }),
@@ -113,11 +120,13 @@ export async function fetchRawTableData(): Promise<RawTableData> {
     tasks,
     submissions,
     notifications,
+    userNotifications,
     meetings,
     feedbacks,
     chatMessages,
     requests,
     registrations,
+    registrationApprovals,
     loginNotices,
     membershipHistory,
     dataConflicts,
@@ -185,7 +194,11 @@ async function bestEffort(label: string, fn: () => Promise<void>): Promise<void>
   }
 }
 
-export async function applyAppStateDiffToSupabase(diff: AppStateDiff): Promise<void> {
+export async function applyAppStateDiffToSupabase(
+  diff: AppStateDiff,
+  options?: { isAdmin?: boolean; currentUserId?: string }
+): Promise<void> {
+  const isAdmin = Boolean(options?.isAdmin);
   // 1) Role permissions (admin only)
   if (diff.rolePermissionUpserts.length > 0) {
     await upsertRows(
@@ -201,7 +214,13 @@ export async function applyAppStateDiffToSupabase(diff: AppStateDiff): Promise<v
   }
 
   // 3) Profiles (existing rows are updated only; creation happens via Auth trigger / Edge Function)
-  for (const user of diff.users.upserts) {
+  // Update the actor's own profile first so my_team_id() reflects their current team for RLS checks.
+  const orderedUserUpserts = options?.currentUserId
+    ? [...diff.users.upserts].sort((a, b) =>
+        a.id === options.currentUserId ? -1 : b.id === options.currentUserId ? 1 : 0
+      )
+    : diff.users.upserts;
+  for (const user of orderedUserUpserts) {
     const { error } = await supabase
       .from('profiles')
       .update(mapUserToProfileRow(user))
@@ -235,14 +254,53 @@ export async function applyAppStateDiffToSupabase(diff: AppStateDiff): Promise<v
   }
 
   // 4) Core domain upserts
-  await persistEntityCollection('registrations', diff.registrations, mapRegistrationToRow);
+  await persistEntityCollection(
+    'registrations',
+    diff.registrations,
+    (reg) => {
+      const row = mapRegistrationToRow(reg);
+      if (!isAdmin) {
+        // Signatures are written ONLY by the dual-approval DB trigger (never by clients)
+        delete row.doctor_signature_name;
+        delete row.reviewer_name;
+        if (reg.status === 'pending') {
+          row.approved_at = null;
+        } else {
+          delete row.status;
+          delete row.approved_at;
+        }
+      }
+      return row;
+    }
+  );
   await persistEntityCollection('tasks', diff.tasks, mapTaskToRow);
   await persistEntityCollection('submissions', diff.submissions, mapSubmissionToRow);
   await persistEntityCollection('notifications', diff.notifications, mapNotificationToRow);
   await persistEntityCollection('meetings', diff.meetings, mapMeetingToRow);
   await persistEntityCollection('feedbacks', diff.feedbacks, mapFeedbackToRow);
   await persistEntityCollection('chat_messages', diff.chatMessages, mapChatMessageToRow);
-  await persistEntityCollection('requests', diff.requests, mapRequestToRow);
+  await persistEntityCollection('requests', diff.requests, (req) => {
+    const row = mapRequestToRow(req);
+    if (!isAdmin && row.request_type === 'registration' && req.status !== 'pending') {
+      delete row.status;
+      delete row.review_note;
+    }
+    return row;
+  });
+
+  // Votes are written ONLY via submitRegistrationVoteToSupabase and cleared by DB triggers on resubmit
+
+  // Per-user task notifications: clients can only mark them read/unread (update, not upsert)
+  for (const n of diff.userNotifications.upserts) {
+    const row = mapUserNotificationToRow(n);
+    const { error } = await supabase
+      .from('task_notifications')
+      .update({ read_at: row.read_at })
+      .eq('id', n.id);
+    if (error) {
+      throw new Error(`تحديث حالة إشعار المهمة فشل: ${error.message}`);
+    }
+  }
   await persistEntityCollection('login_notices', diff.loginNotices, mapLoginNoticeToRow);
   await persistEntityCollection('leader_notices', diff.leaderNotices, mapLeaderNoticeToRow);
   await persistEntityCollection('membership_history', diff.membershipHistory, mapMembershipHistoryToRow);
@@ -369,6 +427,50 @@ export async function resolveLoginEmail(identifier: string): Promise<string | nu
     // fall back to conventional academic email pattern below
   }
   return `${trimmed.toLowerCase()}@gazeera.edu.eg`;
+}
+
+export async function submitRegistrationVoteToSupabase(params: {
+  registrationId: string;
+  teamId: string;
+  doctorId: string;
+  doctorSlot: 'first' | 'second';
+  decision: 'approved' | 'rejected' | 'needs_edit';
+  note?: string;
+}): Promise<void> {
+  const row: DbRow = {
+    id: `appr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    registration_id: params.registrationId,
+    team_id: params.teamId,
+    doctor_id: params.doctorId,
+    doctor_slot: params.doctorSlot,
+    decision: params.decision,
+    note: params.note?.trim() ? params.note.trim() : null,
+  };
+  // A doctor may only have one vote per (registration_id, doctor_id); resubmissions clear old votes in DB
+  const { data: existing, error: lookupErr } = await supabase
+    .from('registration_approvals')
+    .select('id')
+    .eq('registration_id', params.registrationId)
+    .eq('doctor_id', params.doctorId)
+    .maybeSingle();
+  if (lookupErr) {
+    throw new Error(`تعذر التحقق من تصويتك السابق: ${lookupErr.message}`);
+  }
+  if (existing && (existing as DbRow).id) {
+    const { error } = await supabase
+      .from('registration_approvals')
+      .update({ decision: row.decision, note: row.note, doctor_slot: row.doctor_slot })
+      .eq('id', String((existing as DbRow).id));
+    if (error) throw new Error(`تعذر تسجيل قرارك: ${error.message}`);
+    return;
+  }
+  const randId =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  row.id = `appr-${randId}`;
+  const { error } = await supabase.from('registration_approvals').insert(row);
+  if (error) throw new Error(`تعذر تسجيل قرارك: ${error.message}`);
 }
 
 export async function fetchUserProfileRow(userId: string): Promise<DbRow | null> {

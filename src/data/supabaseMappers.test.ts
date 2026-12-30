@@ -38,6 +38,10 @@ import {
   mapTaskToRow,
   mapTeamToRow,
   mapRowToTeam,
+  mapApprovalToRow,
+  mapRowToApproval,
+  mapUserNotificationToRow,
+  mapRowToUserNotification,
   mapUserToProfileRow,
   normalizeUserForCompare,
 } from './supabaseMappers';
@@ -404,4 +408,101 @@ test('assembleAppState builds users, teams chat members and reservations from ro
   assert.equal(s.reservations.length, 2);
   // Seed state never imported into live state accidentally
   assert.equal(createSeedState().users.length > 0, true);
+});
+
+test('registration approvals and per-user task notifications round-trip and diff correctly', () => {
+  const approval = {
+    id: 'appr-1',
+    registrationId: 'reg-1',
+    teamId: 'team-1',
+    doctorId: U2,
+    doctorSlot: 'second' as const,
+    decision: 'needs_edit' as const,
+    note: 'تعديل الأسماء',
+    createdAt: '2026-12-30T10:00:00.000Z',
+  };
+  const approvalRow = mapApprovalToRow(approval);
+  assert.equal(approvalRow.doctor_slot, 'second');
+  assert.equal(approvalRow.created_at, approval.createdAt);
+  assert.deepEqual(mapRowToApproval(approvalRow), approval);
+  assert.deepEqual(
+    mapRowToApproval({ ...approvalRow, note: null, doctor_slot: 'first', decision: 'approved' }),
+    {
+      id: approval.id,
+      registrationId: approval.registrationId,
+      teamId: approval.teamId,
+      doctorId: approval.doctorId,
+      doctorSlot: 'first',
+      decision: 'approved',
+      createdAt: approval.createdAt,
+    }
+  );
+
+  const notif = {
+    id: 'tn-1',
+    userId: U1,
+    teamId: 'team-1',
+    taskId: 'task-1',
+    title: 'مهمة جديدة: إعداد التقرير',
+    message: 'تم إسناد مهمة جديدة لك، اليوم النهائي للتسليم 2027-01-05',
+    dueDate: '2027-01-05',
+    kind: 'task_created' as const,
+    createdAt: '2026-12-30T10:00:00.000Z',
+    readAt: null,
+  };
+  const notifRow = mapUserNotificationToRow(notif);
+  assert.equal(notifRow.user_id, U1);
+  assert.equal(notifRow.due_date, '2027-01-05');
+  assert.deepEqual(mapRowToUserNotification(notifRow), notif);
+  assert.deepEqual(
+    mapRowToUserNotification({ ...notifRow, task_id: null, due_date: null, kind: 'task_due_updated', read_at: '2026-12-30T11:00:00.000Z' }),
+    { ...notif, taskId: null, dueDate: null, kind: 'task_due_updated', readAt: '2026-12-30T11:00:00.000Z' }
+  );
+
+  const base = createEmptyAppState();
+  const s1: AppState = {
+    ...base,
+    userNotifications: [notif],
+    registrationApprovals: [approval],
+  };
+  const d1 = computeAppStateDiff(base, s1);
+  assert.equal(d1.userNotifications.upserts.length, 1);
+  assert.equal(d1.registrationApprovals.upserts.length, 1);
+  assert.equal(isAppStateDiffEmpty(d1), false);
+
+  const s2: AppState = {
+    ...s1,
+    userNotifications: [{ ...notif, readAt: '2026-12-30T12:00:00.000Z' }],
+    registrationApprovals: [],
+  };
+  const d2 = computeAppStateDiff(s1, s2);
+  assert.equal(d2.userNotifications.upserts[0]?.readAt, '2026-12-30T12:00:00.000Z');
+  assert.deepEqual(d2.registrationApprovals.deletes, ['appr-1']);
+
+  const assembled = assembleAppState(
+    {
+      rolePermissions: [],
+      profiles: [],
+      teams: [],
+      teamChatMembers: [],
+      tasks: [],
+      submissions: [],
+      notifications: [],
+      userNotifications: [mapUserNotificationToRow(notif)],
+      meetings: [],
+      feedbacks: [],
+      chatMessages: [],
+      requests: [],
+      registrations: [],
+      registrationApprovals: [mapApprovalToRow(approval)],
+      loginNotices: [],
+      membershipHistory: [],
+      dataConflicts: [],
+      leaderNotices: [],
+      auditLogs: [],
+    },
+    U1
+  );
+  assert.deepEqual(assembled.userNotifications, [notif]);
+  assert.deepEqual(assembled.registrationApprovals, [approval]);
 });

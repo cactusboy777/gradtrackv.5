@@ -10,6 +10,7 @@ import {
   getTeamMembers,
   getVisibleTasks,
   isFormerTeamMember,
+  isProjectDoctor,
 } from '../data/projectStore';
 import { formatShortArabicDate, getPortalHomePath } from '../utils/formatArabic';
 
@@ -80,7 +81,9 @@ export function TasksPage() {
   };
   const portalPrefix = getPortalHomePath(effectiveUser.role);
   const supervisedTeams =
-    can('requests.manage') || isPreviewMode
+    effectiveUser.role === 'doctor' && !isPreviewMode
+      ? state.teams.filter((t) => isProjectDoctor(state, effectiveUser, t))
+      : can('requests.manage') || isPreviewMode
       ? state.teams
       : state.teams.filter((t) => t.id === activeTeamId);
 
@@ -273,8 +276,11 @@ function TaskCard({
         <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${priority.className}`}>
           {priority.label}
         </span>
-        <span className="tabular-nums text-[11px] font-medium text-[#5D6B82] dark:text-slate-400">
-          {formatShortArabicDate(task.dueDate)}
+        <span
+          className="tabular-nums text-[11px] font-medium text-[#5D6B82] dark:text-slate-400"
+          title={`اليوم النهائي للتسليم: ${formatShortArabicDate(task.dueDate)}`}
+        >
+          اليوم النهائي: {formatShortArabicDate(task.dueDate)}
         </span>
       </div>
 

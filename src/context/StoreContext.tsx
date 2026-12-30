@@ -45,12 +45,14 @@ import {
   createEmptyAppState,
   createFeedbackAction,
   createMeetingAction,
+  createBulkTasksAction,
   createSubmissionAction,
   createTaskAction,
   decideProjectRequestAction,
   deleteMeetingAction,
   dismissLoginNoticeAction,
   getCurrentUser,
+  getRegistrationDoctorIds,
   getStudentWaitingInfo,
   isStudentActive as isStudentActiveHelper,
   markLeaderNoticeReadAction,
@@ -70,7 +72,11 @@ import {
   transitionTaskStatusAction,
 } from '../data/projectStore';
 import { getPortalHomePath } from '../utils/formatArabic';
-import { supabase } from '../utils/supabaseClient';
+import {
+  clearStoredAuthSession,
+  setRememberMePreference,
+  supabase,
+} from '../utils/supabaseClient';
 import { computeAppStateDiff, isAppStateDiffEmpty } from '../data/supabaseMappers';
 import {
   LIVE_SYNC_TABLES,
@@ -79,6 +85,7 @@ import {
   invokeAdminUsersFunction,
   loadAppStateFromSupabase,
   resolveLoginEmail,
+  submitRegistrationVoteToSupabase,
   uploadSubmissionFile,
 } from '../data/supabaseSync';
 
@@ -113,13 +120,26 @@ interface StoreContextValue {
   can: (permissionKey: PermissionKey) => boolean;
   startPreview: (role: PreviewRole) => void;
   stopPreview: () => void;
-  login: (role: UserRole, identifier: string | undefined, password: string) => Promise<ActionResult>;
+  login: (
+    role: UserRole,
+    identifier: string | undefined,
+    password: string,
+    rememberMe?: boolean
+  ) => Promise<ActionResult>;
   logout: () => void;
   createTask: (payload: {
     teamId?: string;
     title: string;
     description: string;
     assigneeId: string;
+    dueDate: string;
+    priority: TaskPriority;
+  }) => ActionResult;
+  createBulkTasks: (payload: {
+    teamId?: string;
+    title: string;
+    description: string;
+    assigneeIds: string[];
     dueDate: string;
     priority: TaskPriority;
   }) => ActionResult;
@@ -142,6 +162,7 @@ interface StoreContextValue {
     comment: string;
   }) => ActionResult;
   markNotificationRead: (notificationId: string) => void;
+  markTaskNotificationRead: (notificationId: string) => void;
   createMeeting: (payload: {
     teamId?: string;
     title: string;
@@ -158,7 +179,7 @@ interface StoreContextValue {
     requestId: string,
     decision: Exclude<RequestStatus, 'pending'>,
     note?: string
-  ) => ActionResult;
+  ) => Promise<ActionResult>;
   submitRegistration: (payload: RegistrationSubmitPayload) => ActionResult;
   dismissLoginNotice: (noticeId: string) => void;
   requestLeaveTeam: (reason: string) => ActionResult;
@@ -190,10 +211,19 @@ interface StoreContextValue {
     value: boolean | null
   ) => ActionResult;
   adminClearUserOverrides: (userId: string) => ActionResult;
-  adminCreateTeam: (payload: { code: string; title: string; doctorId: string | null }) => ActionResult;
+  adminCreateTeam: (payload: {
+    code: string;
+    title: string;
+    doctorId: string | null;
+    secondDoctorId?: string | null;
+  }) => ActionResult;
   adminAssignStudentToTeam: (userId: string, targetTeamId: string) => ActionResult;
   adminSetTeamLeader: (teamId: string, newLeaderId: string | null) => ActionResult;
-  adminSetTeamDoctor: (teamId: string, doctorId: string | null) => ActionResult;
+  adminSetTeamDoctor: (
+    teamId: string,
+    doctorId: string | null,
+    slot?: 'first' | 'second'
+  ) => ActionResult;
   adminUpdateRegistration: (
     registrationId: string,
     payload: {
@@ -311,12 +341,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (isAppStateDiffEmpty(diff)) return;
 
     const userId = state.currentUserId;
+    const actorIsAdmin =
+      state.users.find((u) => u.id === userId)?.role === 'admin';
     pendingWritesRef.current += 1;
     localVersionRef.current += 1;
 
     writeQueueRef.current = writeQueueRef.current
       .catch(() => undefined)
-      .then(() => applyAppStateDiffToSupabase(diff))
+      .then(() =>
+        applyAppStateDiffToSupabase(diff, { isAdmin: actorIsAdmin, currentUserId: userId ?? undefined })
+      )
       .catch(async (err: unknown) => {
         const message = err instanceof Error ? err.message : String(err);
         console.error('[Supabase] sync failed:', message);
@@ -569,7 +603,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [navigate, showToast, studentWaitingInfo]);
 
   const login = useCallback(
-    async (role: UserRole, identifier: string | undefined, password: string): Promise<ActionResult> => {
+    async (
+      role: UserRole,
+      identifier: string | undefined,
+      password: string,
+      rememberMe = true
+    ): Promise<ActionResult> => {
+      setRememberMePreference(rememberMe);
       const trimmedId = normalizeDigits(identifier ?? '').trim();
       if (!trimmedId) {
         const error = 'يرجى إدخال البريد الجامعي أو الكود الأكاديمي.';
@@ -670,6 +710,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState(empty);
     navigate('/', true);
     void supabase.auth.signOut().catch(() => undefined);
+    clearStoredAuthSession();
   }, [navigate]);
 
   const createTask = useCallback(
@@ -687,6 +728,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return runAction(
         createTaskAction(state, currentUser, { ...payload, teamId: payload.teamId ?? activeTeamId }),
         'تم إنشاء المهمة وإسنادها بنجاح.'
+      );
+    },
+    [blockIfPreview, state, currentUser, activeTeamId, runAction]
+  );
+
+  const createBulkTasks = useCallback(
+    (payload: {
+      teamId?: string;
+      title: string;
+      description: string;
+      assigneeIds: string[];
+      dueDate: string;
+      priority: TaskPriority;
+    }) => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      const count = new Set(payload.assigneeIds.filter(Boolean)).size;
+      return runAction(
+        createBulkTasksAction(state, currentUser, {
+          ...payload,
+          teamId: payload.teamId ?? activeTeamId,
+        }),
+        count > 1
+          ? `تم إنشاء ${count} مهام مستقلة وإسنادها للطلاب بنجاح.`
+          : 'تم إنشاء المهمة وإسنادها بنجاح.'
       );
     },
     [blockIfPreview, state, currentUser, activeTeamId, runAction]
@@ -796,6 +863,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [isPreviewMode, currentUser]
   );
 
+  const markTaskNotificationRead = useCallback(
+    (notificationId: string) => {
+      if (isPreviewMode || !currentUser) return;
+      setState((prev) => ({
+        ...prev,
+        userNotifications: (prev.userNotifications ?? []).map((n) =>
+          n.id === notificationId ? { ...n, readAt: n.readAt || new Date().toISOString() } : n
+        ),
+      }));
+    },
+    [isPreviewMode, currentUser]
+  );
+
   const createMeeting = useCallback(
     (payload: { teamId?: string; title: string; date: string; link: string }) => {
       const blocked = blockIfPreview();
@@ -885,11 +965,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const decideProjectRequest = useCallback(
-    (
+    async (
       requestId: string,
       decision: Exclude<RequestStatus, 'pending'>,
       note?: string
-    ) => {
+    ): Promise<ActionResult> => {
       const blocked = blockIfPreview();
       if (blocked) return blocked;
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
@@ -897,6 +977,62 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const actor = latest.users.find((u) => u.id === currentUser.id) ?? currentUser;
       const targetReq = latest.requests.find((r) => r.id === requestId);
       const isLeave = targetReq?.requestType === 'leave_request';
+      const linkedReg =
+        !isLeave && targetReq?.registrationId
+          ? latest.registrations.find((r) => r.id === targetReq.registrationId)
+          : undefined;
+
+      // Dual approval path for project doctors: cast vote directly in DB, then refetch fresh state
+      if (linkedReg && actor.role === 'doctor') {
+        const check = decideProjectRequestAction(latest, actor, requestId, decision, note);
+        if (!check.ok) {
+          runAction(check);
+          return check;
+        }
+        const ids = getRegistrationDoctorIds(latest, linkedReg);
+        const slot = actor.id === ids.firstId ? 'first' : actor.id === ids.secondId ? 'second' : null;
+        if (!slot) {
+          const error = 'أنت لست أحد دكتوري هذا المشروع.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+        try {
+          await submitRegistrationVoteToSupabase({
+            registrationId: linkedReg.id,
+            teamId: linkedReg.teamId,
+            doctorId: actor.id,
+            doctorSlot: slot,
+            decision:
+              decision === 'accepted'
+                ? 'approved'
+                : decision === 'needs_edit'
+                ? 'needs_edit'
+                : 'rejected',
+            note,
+          });
+          const fresh = await loadAppStateFromSupabase(currentUser.id);
+          fresh.currentUserId = currentUser.id;
+          lastSyncedRef.current = fresh;
+          setState(fresh);
+
+          const freshReg = fresh.registrations.find((r) => r.id === linkedReg.id);
+          const label =
+            freshReg?.status === 'approved'
+              ? 'اكتملت موافقة الدكتورين وتم اعتماد الاستمارة.'
+              : decision === 'accepted'
+              ? 'تم تسجيل موافقتك، بانتظار موافقة الدكتور الثاني.'
+              : decision === 'needs_edit'
+              ? 'تم إرسال طلب التعديل لقائد الفريق.'
+              : 'تم تسجيل قرار الرفض.';
+          showToast('success', label);
+          return { ok: true, state: fresh };
+        } catch (err) {
+          const error = err instanceof Error ? err.message : 'تعذر تسجيل القرار على الخادم.';
+          showToast('error', error);
+          return { ok: false, error, state };
+        }
+      }
+
       const label = isLeave
         ? decision === 'accepted'
           ? 'تمت الموافقة على طلب ترك الفريق وإزالة العضو بنجاح.'
@@ -908,7 +1044,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         : 'تم رفض الطلب.';
       return runAction(decideProjectRequestAction(latest, actor, requestId, decision, note), label);
     },
-    [blockIfPreview, state, currentUser, runAction, getLatestMergedState]
+    [blockIfPreview, state, currentUser, runAction, getLatestMergedState, showToast]
   );
 
   const submitRegistration = useCallback(
@@ -1199,7 +1335,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const adminCreateTeam = useCallback(
-    (payload: { code: string; title: string; doctorId: string | null }) => {
+    (payload: {
+      code: string;
+      title: string;
+      doctorId: string | null;
+      secondDoctorId?: string | null;
+    }) => {
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
       return runAction(adminCreateTeamAction(state, currentUser, payload), 'تم إنشاء الفريق الجديد بنجاح.');
     },
@@ -1231,10 +1372,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const adminSetTeamDoctor = useCallback(
-    (teamId: string, doctorId: string | null) => {
+    (teamId: string, doctorId: string | null, slot: 'first' | 'second' = 'first') => {
       if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
       return runAction(
-        adminSetTeamDoctorAction(state, currentUser, teamId, doctorId),
+        adminSetTeamDoctorAction(state, currentUser, teamId, doctorId, slot),
         'تم تحديث المشرف الأكاديمي للفريق.'
       );
     },
@@ -1306,11 +1447,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     login,
     logout,
     createTask,
+    createBulkTasks,
     transitionTask,
     createSubmission,
     reviewSubmission,
     createFeedback,
     markNotificationRead,
+    markTaskNotificationRead,
     createMeeting,
     approveMeeting,
     deleteMeeting,

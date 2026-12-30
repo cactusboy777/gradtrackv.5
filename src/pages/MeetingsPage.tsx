@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Calendar, CheckCircle2, ExternalLink, Hourglass, Lock, Plus, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useStore } from '../context/StoreContext';
-import { getTeamById, getTeamMeetings } from '../data/projectStore';
+import { getTeamById, getTeamMeetings, isProjectDoctor } from '../data/projectStore';
 import { formatFullArabicDateTime } from '../utils/formatArabic';
 
 export function MeetingsPage() {
@@ -19,7 +19,13 @@ export function MeetingsPage() {
   } = useStore();
 
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState('2026-12-23T20:00');
+  const [date, setDate] = useState(() => {
+    const now = new Date();
+    now.setDate(now.getDate() + 1);
+    now.setHours(18, 0, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  });
   const [link, setLink] = useState('');
   const [formError, setFormError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; title: string } | null>(null);
@@ -32,7 +38,9 @@ export function MeetingsPage() {
   const activeTeam = getTeamById(state, activeTeamId);
 
   const supervisedTeams =
-    can('requests.manage') || isPreviewMode
+    effectiveUser.role === 'doctor' && !isPreviewMode
+      ? state.teams.filter((t) => isProjectDoctor(state, effectiveUser, t))
+      : can('requests.manage') || isPreviewMode
       ? state.teams
       : state.teams.filter((t) => t.id === activeTeamId);
 

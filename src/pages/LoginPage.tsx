@@ -49,6 +49,7 @@ export function LoginPage({ role }: { role: UserRole }) {
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -72,7 +73,7 @@ export function LoginPage({ role }: { role: UserRole }) {
     }
     setIsSubmitting(true);
     try {
-      const res = await login(role, identifier, password);
+      const res = await login(role, identifier, password, rememberMe);
       if (!res.ok) {
         setErrorMsg(res.error || 'تعذر تسجيل الدخول.');
         return;
@@ -190,6 +191,20 @@ export function LoginPage({ role }: { role: UserRole }) {
               </button>
             </div>
           </div>
+
+          <label
+            htmlFor="login-remember-me"
+            className="flex cursor-pointer items-center gap-2 text-xs font-bold text-[#14233A] dark:text-slate-200"
+          >
+            <input
+              id="login-remember-me"
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 rounded border-[#DDE4EF] accent-[#1F5FAE]"
+            />
+            <span>تذكرني — البقاء مسجلاً عند إغلاق المتصفح</span>
+          </label>
 
           {errorMsg && (
             <p

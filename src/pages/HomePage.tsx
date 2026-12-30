@@ -589,8 +589,11 @@ export function HomePage() {
   const canOpenSubmissions =
     can('submissions.upload') || can('submissions.view_all') || can('submissions.decide');
 
-  const doctorName =
-    state.users.find((u) => u.id === activeTeam?.doctorId)?.name ?? 'د. خالد السيد';
+  const doc1Name = state.users.find((u) => u.id === activeTeam?.doctorId)?.name;
+  const doc2Name = activeTeam?.secondDoctorId
+    ? state.users.find((u) => u.id === activeTeam.secondDoctorId)?.name
+    : undefined;
+  const doctorName = [doc1Name, doc2Name].filter(Boolean).join(' و ') || 'غير معيّن';
   const relevantTasks = getVisibleTasks(state, effectiveUser, activeTeamId);
   const completedCount = relevantTasks.filter((t) => t.status === 'done').length;
   const inReviewCount = relevantTasks.filter((t) => t.status === 'in_review').length;
@@ -782,7 +785,7 @@ export function HomePage() {
                   {upcomingTask.title}
                 </p>
                 <p className="tabular-nums mt-1 text-xs text-[#5D6B82] dark:text-slate-400">
-                  تاريخ الاستحقاق: {formatShortArabicDate(upcomingTask.dueDate)}
+                  اليوم النهائي للتسليم: {formatShortArabicDate(upcomingTask.dueDate)}
                 </p>
               </div>
               {canOpenSubmissions && (

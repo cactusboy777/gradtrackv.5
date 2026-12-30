@@ -45,6 +45,7 @@ export interface RegistrationFormValue {
   specialization: SpecializationType;
   projectNumber: string;
   students: RegistrationStudentRow[];
+  doctor1Id?: string | null;
   assistantDoctorId?: string;
   assistantDoctorName?: string;
 }
@@ -94,6 +95,19 @@ export function RegistrationFormSheet({
   const phoneInputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   const todayIso = new Date().toISOString().slice(0, 10);
+  const doctorUsers = state.users.filter((u) => u.role === 'doctor');
+  const selectedDoctor1Id =
+    value.doctor1Id ??
+    doctorUsers.find((u) => u.name.trim() === value.coordinatorName.trim())?.id ??
+    '';
+  const selectedDoctor2Id =
+    value.assistantDoctorId ??
+    doctorUsers.find(
+      (u) =>
+        u.id !== selectedDoctor1Id &&
+        u.name.trim() === (value.assistantDoctorName ?? '').trim()
+    )?.id ??
+    '';
 
   const filledStudentsCount = value.students.filter((r, idx) => {
     if (idx === 0 && (r.studentCode.trim() || r.userId)) return true;
@@ -294,27 +308,47 @@ export function RegistrationFormSheet({
         </div>
 
         <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 sm:grid-cols-2 dark:border-[#24344D] dark:bg-[#0F1829]">
-          {/* اسم المنسق */}
+          {/* الدكتور الأول (المنسق) */}
           <div>
             <label
               htmlFor="reg-coordinator-name"
               className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
             >
-              اسم المنسق *
+              الدكتور الأول (المنسق) *
             </label>
-            <input
+            <select
               id="reg-coordinator-name"
-              type="text"
-              readOnly={readOnly}
-              value={value.coordinatorName}
-              onChange={(e) => updateField('coordinatorName', e.target.value)}
-              placeholder="مثال: د. خالد السيد"
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:read-only:bg-[#0B1220] ${
+              disabled={readOnly}
+              value={selectedDoctor1Id}
+              onChange={(e) => {
+                if (readOnly || !onChange) return;
+                const doc = doctorUsers.find((u) => u.id === e.target.value);
+                if (!doc) {
+                  onChange({ ...value, doctor1Id: undefined, coordinatorName: '' });
+                  return;
+                }
+                onChange({
+                  ...value,
+                  doctor1Id: doc.id,
+                  coordinatorName: doc.name,
+                  ...(value.assistantDoctorId === doc.id
+                    ? { assistantDoctorId: undefined, assistantDoctorName: undefined }
+                    : {}),
+                });
+              }}
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:disabled:bg-[#0B1220] ${
                 fieldErrors?.coordinatorName
                   ? 'border-[#C8372D] dark:border-red-400'
                   : 'border-[#DDE4EF] dark:border-[#24344D]'
               }`}
-            />
+            >
+              <option value="">اختر الدكتور الأول...</option>
+              {doctorUsers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
             {fieldErrors?.coordinatorName && (
               <p role="alert" className="mt-1 text-xs font-bold text-[#C8372D] dark:text-red-300">
                 {fieldErrors.coordinatorName}
@@ -342,7 +376,7 @@ export function RegistrationFormSheet({
           </div>
 
           {/* اسم المشروع */}
-          <div>
+          <div className="sm:col-span-2">
             <label
               htmlFor="reg-project-name"
               className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
@@ -410,42 +444,49 @@ export function RegistrationFormSheet({
                 {fieldErrors.specialization}
               </p>
             )}
-            {/* طبيب إضافي / مساعد الدكتور */}
-            <div>
-              <label
-                htmlFor="reg-assistant-doctor"
-                className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
-              >
-                طبيب إضافي / مساعد
-              </label>
-              <select
-                id="reg-assistant-doctor"
-                disabled={readOnly}
-                value={value.assistantDoctorName}
-                onChange={(e) =>
-                  updateField('assistantDoctorName', e.target.value as string)
-                }
-                className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:disabled:bg-[#0B1220] ${
-                  fieldErrors?.assistantDoctorName
-                    ? 'border-[#C8372D] dark:border-red-400'
-                    : 'border-[#DDE4EF] dark:border-[#24344D]'
-                }`}
-              >
-                <option value="">None</option>
-                {state.users
-                  .filter((u) => u.role === 'doctor')
-                  .map((u) => (
-                    <option key={u.id} value={u.name}>
-                      {u.name}
-                    </option>
-                  ))}
-              </select>
-              {fieldErrors?.assistantDoctorName && (
-                <p role="alert" className="mt-1 text-xs font-bold text-[#C8372D] dark:text-red-300">
-                  {fieldErrors.assistantDoctorName}
-                </p>
-              )}
-            </div>
+          </div>
+
+          {/* الدكتور الثاني (المراجع) */}
+          <div>
+            <label
+              htmlFor="reg-assistant-doctor"
+              className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
+            >
+              الدكتور الثاني (المراجع) *
+            </label>
+            <select
+              id="reg-assistant-doctor"
+              disabled={readOnly}
+              value={selectedDoctor2Id}
+              onChange={(e) => {
+                if (readOnly || !onChange) return;
+                const doc = doctorUsers.find((u) => u.id === e.target.value);
+                onChange({
+                  ...value,
+                  assistantDoctorId: doc?.id,
+                  assistantDoctorName: doc?.name,
+                });
+              }}
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:disabled:bg-[#0B1220] ${
+                fieldErrors?.assistantDoctorName
+                  ? 'border-[#C8372D] dark:border-red-400'
+                  : 'border-[#DDE4EF] dark:border-[#24344D]'
+              }`}
+            >
+              <option value="">اختر الدكتور الثاني...</option>
+              {doctorUsers
+                .filter((u) => u.id !== selectedDoctor1Id)
+                .map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+            </select>
+            {fieldErrors?.assistantDoctorName && (
+              <p role="alert" className="mt-1 text-xs font-bold text-[#C8372D] dark:text-red-300">
+                {fieldErrors.assistantDoctorName}
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -657,14 +698,18 @@ export function RegistrationFormSheet({
             توقيع المنسق
           </p>
           <div className="mt-3 min-h-[44px] border-t border-dashed border-[#DDE4EF] pt-2.5 dark:border-[#24344D]">
-            {isApproved ? (
+            {doctorSignatureName ? (
               <div>
                 <p className="text-sm font-extrabold text-[#1D8A5A] dark:text-emerald-300">
-                  {doctorSignatureName || value.coordinatorName}
+                  {doctorSignatureName}
                 </p>
-                {approvedAt && (
+                {isApproved && approvedAt ? (
                   <p className="tabular-nums mt-0.5 text-[11px] text-[#5D6B82] dark:text-slate-400">
                     تاريخ الاعتماد: {approvedAt}
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-[11px] text-[#5D6B82] dark:text-slate-400">
+                    تم توقيع المنسق — بانتظار المراجع
                   </p>
                 )}
               </div>
@@ -681,12 +726,12 @@ export function RegistrationFormSheet({
             المراجع
           </p>
           <div className="mt-3 min-h-[44px] border-t border-dashed border-[#DDE4EF] pt-2.5 dark:border-[#24344D]">
-            {isApproved ? (
+            {reviewerName ? (
               <div>
                 <p className="text-sm font-extrabold text-[#1D8A5A] dark:text-emerald-300">
-                  {reviewerName || doctorSignatureName || value.coordinatorName}
+                  {reviewerName}
                 </p>
-                {approvedAt && (
+                {isApproved && approvedAt && (
                   <p className="tabular-nums mt-0.5 text-[11px] text-[#5D6B82] dark:text-slate-400">
                     تاريخ الاعتماد: {approvedAt}
                   </p>

@@ -4,8 +4,11 @@ import { RegistrationFormSheet } from '../components/RegistrationFormSheet';
 import { useStore } from '../context/StoreContext';
 import {
   ProjectRegistration,
+  ProjectRequest,
   RequestStatus,
   getRegistrationConflicts,
+  getRegistrationDoctorIds,
+  isProjectDoctor,
 } from '../data/projectStore';
 
 const REQUEST_STATUS_BADGE: Record<RequestStatus, { label: string; className: string }> = {
@@ -33,21 +36,183 @@ export function RequestsPage() {
   const [editNoteTargetId, setEditNoteTargetId] = useState<string | null>(null);
   const [editNoteInput, setEditNoteInput] = useState('');
   const [editNoteError, setEditNoteError] = useState('');
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
 
   if (!effectiveUser || !can('requests.manage')) return null;
 
-  const handleRequestEditSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editNoteTargetId) return;
-    const res = decideProjectRequest(editNoteTargetId, 'needs_edit', editNoteInput);
-    if (!res.ok) {
-      setEditNoteError(res.error || 'يرجى كتابة ملاحظة التعديل.');
-      return;
+  const getVoteControls = (
+    req: ProjectRequest,
+    linkedReg: ProjectRegistration | undefined,
+    hasConflicts: boolean
+  ) => {
+    const busy = busyRequestId === req.id;
+    if (isPreviewMode || busy) {
+      return {
+        approveDisabled: true,
+        editDisabled: true,
+        rejectDisabled: true,
+        hint: busy ? 'جاري تسجيل القرار...' : '',
+      };
     }
-    setEditNoteTargetId(null);
-    setEditNoteInput('');
-    setEditNoteError('');
-    setViewingReg(null);
+
+    if (req.requestType === 'leave_request' || !linkedReg) {
+      const leaveDecided = req.requestType === 'leave_request' && req.status !== 'pending';
+      const doctorOutOfScope =
+        effectiveUser.role === 'doctor' &&
+        Boolean(req.teamId) &&
+        !isProjectDoctor(state, effectiveUser, req.teamId);
+      return {
+        approveDisabled: leaveDecided || hasConflicts || doctorOutOfScope,
+        editDisabled: true,
+        rejectDisabled: leaveDecided || doctorOutOfScope,
+        hint: doctorOutOfScope ? 'أنت لست من دكتوري هذا الفريق.' : '',
+      };
+    }
+
+    const ids = getRegistrationDoctorIds(state, linkedReg);
+    const isSlotDoctor =
+      ids.firstId === effectiveUser.id || ids.secondId === effectiveUser.id;
+    const regPending = linkedReg.status === 'pending' && req.status === 'pending';
+
+    if (effectiveUser.role === 'doctor') {
+      if (!isSlotDoctor || !isProjectDoctor(state, effectiveUser, linkedReg.teamId)) {
+        return {
+          approveDisabled: true,
+          editDisabled: true,
+          rejectDisabled: true,
+          hint: 'هذه الاستمارة مخصصة لدكتوري هذا المشروع فقط.',
+        };
+      }
+      if (!regPending) {
+        return {
+          approveDisabled: true,
+          editDisabled: true,
+          rejectDisabled: true,
+          hint: 'تم حسم هذه الاستمارة. بانتظار إعادة إرسالها من قائد الفريق.',
+        };
+      }
+      const myVote = state.registrationApprovals.find(
+        (a) => a.registrationId === linkedReg.id && a.doctorId === effectiveUser.id
+      );
+      if (myVote) {
+        return {
+          approveDisabled: true,
+          editDisabled: true,
+          rejectDisabled: true,
+          hint: 'تم تسجيل قرارك لهذه الاستمارة.',
+        };
+      }
+      return {
+        approveDisabled: hasConflicts,
+        editDisabled: false,
+        rejectDisabled: false,
+        hint: 'صوتك لا يعتمد الاستمارة نهائياً إلا بعد موافقة الدكتور الثاني أيضاً.',
+      };
+    }
+
+    return {
+      approveDisabled: !regPending || hasConflicts,
+      editDisabled: !regPending,
+      rejectDisabled: !regPending,
+      hint: regPending ? '' : 'تم حسم هذه الاستمارة بالفعل.',
+    };
+  };
+
+  const renderVoteProgress = (linkedReg: ProjectRegistration) => {
+    const ids = getRegistrationDoctorIds(state, linkedReg);
+    const doc1 = state.users.find((u) => u.id === ids.firstId);
+    const doc2 = state.users.find((u) => u.id === ids.secondId);
+    const votes = state.registrationApprovals.filter(
+      (a) => a.registrationId === linkedReg.id
+    );
+    const renderPill = (
+      slot: 'first' | 'second',
+      label: string,
+      docName: string,
+      signature?: string
+    ) => {
+      const vote =
+        votes.find((v) => v.doctorSlot === slot) ??
+        votes.find((v) => {
+          const u = state.users.find((usr) => usr.id === v.doctorId);
+          return slot === 'first' ? u?.id === ids.firstId : u?.id === ids.secondId;
+        });
+      const signed = Boolean(signature) || vote?.decision === 'approved';
+      const voteLabel =
+        signed
+          ? 'تم التوقيع ✓'
+          : vote?.decision === 'rejected'
+          ? 'رفض الاستمارة'
+          : vote?.decision === 'needs_edit'
+          ? 'طلب تعديل'
+          : 'بانتظار التصويت';
+      const cls = signed
+        ? 'bg-[#1D8A5A]/12 text-[#1D8A5A] dark:bg-emerald-950/60 dark:text-emerald-300'
+        : vote?.decision
+        ? 'bg-[#C8372D]/12 text-[#C8372D] dark:bg-red-950/60 dark:text-red-300'
+        : 'bg-[#F5A623]/15 text-[#A86A00] dark:bg-amber-950/60 dark:text-amber-300';
+      return (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DDE4EF] bg-white px-3 py-2 text-xs dark:border-[#24344D] dark:bg-[#0F1829]">
+          <div>
+            <span className="font-bold text-[#5D6B82] dark:text-slate-400">{label}: </span>
+            <span className="font-extrabold text-[#14233A] dark:text-white">
+              {signature || docName || 'غير محدد'}
+            </span>
+          </div>
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${cls}`}>
+            {voteLabel}
+          </span>
+        </div>
+      );
+    };
+
+    return (
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {renderPill(
+          'first',
+          'توقيع المنسق',
+          doc1?.name ?? linkedReg.coordinatorName,
+          linkedReg.doctorSignatureName
+        )}
+        {renderPill(
+          'second',
+          'المراجع',
+          doc2?.name ?? linkedReg.assistantDoctorName ?? '',
+          linkedReg.reviewerName
+        )}
+      </div>
+    );
+  };
+
+  const handleDecide = async (
+    requestId: string,
+    decision: Exclude<RequestStatus, 'pending'>
+  ) => {
+    setBusyRequestId(requestId);
+    try {
+      await decideProjectRequest(requestId, decision);
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const handleRequestEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editNoteTargetId || busyRequestId) return;
+    setBusyRequestId(editNoteTargetId);
+    try {
+      const res = await decideProjectRequest(editNoteTargetId, 'needs_edit', editNoteInput);
+      if (!res.ok) {
+        setEditNoteError(res.error || 'يرجى كتابة ملاحظة التعديل.');
+        return;
+      }
+      setEditNoteTargetId(null);
+      setEditNoteInput('');
+      setEditNoteError('');
+      setViewingReg(null);
+    } finally {
+      setBusyRequestId(null);
+    }
   };
 
   return (
@@ -57,7 +222,7 @@ export function RequestsPage() {
           طلبات الإشراف الجديدة
         </h1>
         <p className="mt-1.5 text-sm text-[#5D6B82] dark:text-slate-300">
-          مراجعة طلبات الفرق واستمارات تسجيل أبحاث التخرج، مع إمكانية الاعتماد أو طلب التعديل أو الرفض.
+          مراجعة طلبات الفرق واستمارات تسجيل أبحاث التخرج، مع الاعتماد الثنائي لدكتوري المشروع أو طلب التعديل أو الرفض.
         </p>
       </div>
 
@@ -75,7 +240,7 @@ export function RequestsPage() {
               : undefined;
             const regConflicts = linkedReg ? getRegistrationConflicts(state, linkedReg) : [];
             const hasConflicts = regConflicts.length > 0;
-            const leaveDecided = isLeaveReq && req.status !== 'pending';
+            const controls = getVoteControls(req, linkedReg, hasConflicts);
             return (
               <article
                 key={req.id}
@@ -110,6 +275,8 @@ export function RequestsPage() {
                   {req.description}
                 </p>
 
+                {linkedReg && renderVoteProgress(linkedReg)}
+
                 {hasConflicts && (
                   <div
                     role="alert"
@@ -135,6 +302,12 @@ export function RequestsPage() {
                   </p>
                 )}
 
+                {controls.hint && (
+                  <p className="mt-3 text-xs font-semibold text-[#5D6B82] dark:text-slate-400">
+                    {controls.hint}
+                  </p>
+                )}
+
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <span className="tabular-nums text-xs text-[#5D6B82] dark:text-slate-400">
                     تاريخ التقديم: {req.submittedDate}
@@ -154,18 +327,18 @@ export function RequestsPage() {
 
                     <button
                       type="button"
-                      disabled={isPreviewMode || hasConflicts || leaveDecided}
-                      onClick={() => decideProjectRequest(req.id, 'accepted')}
+                      disabled={controls.approveDisabled}
+                      onClick={() => void handleDecide(req.id, 'accepted')}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#184c8e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE]"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{linkedReg ? 'اعتماد' : 'قبول'}</span>
+                      <span>{linkedReg ? 'اعتماد وتوقيع' : 'قبول'}</span>
                     </button>
 
                     {linkedReg && (
                       <button
                         type="button"
-                        disabled={isPreviewMode}
+                        disabled={controls.editDisabled}
                         onClick={() => {
                           setEditNoteTargetId(req.id);
                           setEditNoteInput(req.reviewNote ?? '');
@@ -180,8 +353,8 @@ export function RequestsPage() {
 
                     <button
                       type="button"
-                      disabled={isPreviewMode || leaveDecided}
-                      onClick={() => decideProjectRequest(req.id, 'rejected')}
+                      disabled={controls.rejectDisabled}
+                      onClick={() => void handleDecide(req.id, 'rejected')}
                       className="inline-flex items-center gap-1.5 rounded-xl bg-[#C8372D] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#a92d25] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#C8372D]"
                     >
                       <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
@@ -237,6 +410,9 @@ export function RequestsPage() {
               const linkedReq = state.requests.find((r) => r.registrationId === latestReg.id);
               const modalConflicts = getRegistrationConflicts(state, latestReg);
               const modalHasConflicts = modalConflicts.length > 0;
+              const modalControls = linkedReq
+                ? getVoteControls(linkedReq, latestReg, modalHasConflicts)
+                : null;
               return (
                 <>
                   {modalHasConflicts && (
@@ -258,6 +434,8 @@ export function RequestsPage() {
                     </div>
                   )}
 
+                  <div className="no-print">{renderVoteProgress(latestReg)}</div>
+
                   <RegistrationFormSheet
                     state={state}
                     leaderTeamId={latestReg.teamId}
@@ -267,6 +445,9 @@ export function RequestsPage() {
                       specialization: latestReg.specialization,
                       projectNumber: latestReg.projectNumber,
                       students: latestReg.students,
+                      doctor1Id: latestReg.doctor1Id,
+                      assistantDoctorId: latestReg.doctor2Id ?? latestReg.assistantDoctorId,
+                      assistantDoctorName: latestReg.assistantDoctorName,
                     }}
                     readOnly
                     status={latestReg.status}
@@ -275,41 +456,48 @@ export function RequestsPage() {
                     reviewerName={latestReg.reviewerName}
                   />
 
-                  {linkedReq && (
-                    <div className="no-print mt-4 flex flex-wrap items-center justify-end gap-2.5 border-t border-[#DDE4EF] pt-4 dark:border-[#24344D]">
-                      <button
-                        type="button"
-                        disabled={isPreviewMode || modalHasConflicts}
-                        onClick={() => {
-                          decideProjectRequest(linkedReq.id, 'accepted');
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e] disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>اعتماد وتوقيع الاستمارة</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isPreviewMode}
-                        onClick={() => {
-                          setEditNoteTargetId(linkedReq.id);
-                          setEditNoteInput(linkedReq.reviewNote ?? '');
-                          setEditNoteError('');
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5A623] px-4 py-2 text-xs font-bold text-[#14233A] hover:bg-[#e09516] disabled:opacity-50"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>طلب تعديل</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isPreviewMode}
-                        onClick={() => decideProjectRequest(linkedReq.id, 'rejected')}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#C8372D] px-4 py-2 text-xs font-bold text-white hover:bg-[#a92d25] disabled:opacity-50"
-                      >
-                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>رفض</span>
-                      </button>
+                  {linkedReq && modalControls && (
+                    <div className="no-print mt-4 border-t border-[#DDE4EF] pt-4 dark:border-[#24344D]">
+                      {modalControls.hint && (
+                        <p className="mb-2.5 text-xs font-semibold text-[#5D6B82] dark:text-slate-400">
+                          {modalControls.hint}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center justify-end gap-2.5">
+                        <button
+                          type="button"
+                          disabled={modalControls.approveDisabled}
+                          onClick={() => {
+                            void handleDecide(linkedReq.id, 'accepted');
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>اعتماد وتوقيع الاستمارة</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={modalControls.editDisabled}
+                          onClick={() => {
+                            setEditNoteTargetId(linkedReq.id);
+                            setEditNoteInput(linkedReq.reviewNote ?? '');
+                            setEditNoteError('');
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#F5A623] px-4 py-2 text-xs font-bold text-[#14233A] hover:bg-[#e09516] disabled:opacity-50"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>طلب تعديل</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={modalControls.rejectDisabled}
+                          onClick={() => void handleDecide(linkedReq.id, 'rejected')}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#C8372D] px-4 py-2 text-xs font-bold text-white hover:bg-[#a92d25] disabled:opacity-50"
+                        >
+                          <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>رفض</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </>
@@ -373,7 +561,8 @@ export function RequestsPage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e]"
+                  disabled={Boolean(busyRequestId)}
+                  className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e] disabled:opacity-50"
                 >
                   إرسال طلب التعديل
                 </button>
@@ -385,4 +574,3 @@ export function RequestsPage() {
     </div>
   );
 }
-

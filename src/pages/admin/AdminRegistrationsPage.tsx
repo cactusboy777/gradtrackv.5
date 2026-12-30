@@ -38,6 +38,9 @@ export function AdminRegistrationsPage() {
       specialization: reg.specialization,
       projectNumber: reg.projectNumber,
       students: reg.students.map((s) => ({ ...s })),
+      doctor1Id: reg.doctor1Id,
+      assistantDoctorId: reg.doctor2Id ?? reg.assistantDoctorId,
+      assistantDoctorName: reg.assistantDoctorName,
     });
     setDraftStatus(reg.status);
     setDraftNote(reg.reviewNote ?? '');

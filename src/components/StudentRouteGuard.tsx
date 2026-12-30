@@ -13,6 +13,7 @@ import { MeetingsPage } from '../pages/MeetingsPage';
 import { ChatPage } from '../pages/ChatPage';
 import { RequestsPage } from '../pages/RequestsPage';
 import { RegistrationPage } from '../pages/RegistrationPage';
+import { CalendarPage } from '../pages/CalendarPage';
 
 export function StudentRouteGuard({ cleanPath }: { cleanPath: string }) {
   const { state, effectiveUser, navigate, showToast } = useStore();
@@ -36,6 +37,7 @@ export function StudentRouteGuard({ cleanPath }: { cleanPath: string }) {
       can(effectiveUser, 'chat.use', state.rolePermissions) ||
       cleanPath === '/student' ||
       cleanPath === '/student/tasks' ||
+      cleanPath === '/student/calendar' ||
       cleanPath === '/student/meetings');
 
   useEffect(() => {
@@ -86,6 +88,7 @@ export function StudentRouteGuard({ cleanPath }: { cleanPath: string }) {
   else if (cleanPath === '/student/requests') content = <RequestsPage />;
   else if (cleanPath === '/student/feedback') content = <FeedbackPage />;
   else if (cleanPath === '/student/meetings') content = <MeetingsPage />;
+  else if (cleanPath === '/student/calendar') content = <CalendarPage />;
   else if (cleanPath === '/student/chat') content = <ChatPage />;
 
   return <PortalLayout>{content}</PortalLayout>;

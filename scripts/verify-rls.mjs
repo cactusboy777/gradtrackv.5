@@ -42,6 +42,8 @@ const APP_TABLES = [
   'data_conflicts',
   'leader_notices',
   'audit_logs',
+  'registration_approvals',
+  'task_notifications',
 ];
 
 const anon = createClient(url, publishableKey, {

@@ -14,6 +14,7 @@ import { MeetingsPage } from './pages/MeetingsPage';
 import { ChatPage } from './pages/ChatPage';
 import { RequestsPage } from './pages/RequestsPage';
 import { RegistrationPage } from './pages/RegistrationPage';
+import { CalendarPage } from './pages/CalendarPage';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { AdminAccountsPage } from './pages/admin/AdminAccountsPage';
 import { AdminPermissionsPage } from './pages/admin/AdminPermissionsPage';
@@ -35,6 +36,7 @@ const ADMIN_ROUTES = [
   '/admin/permissions',
   '/admin/teams',
   '/admin/registrations',
+  '/admin/calendar',
   '/admin/audit',
 ];
 
@@ -69,6 +71,7 @@ function isRouteAllowed(
   if (cleanPath === `${prefix}/requests`) return check('requests.manage');
   if (cleanPath === `${prefix}/feedback`) return check('feedback.view');
   if (cleanPath === `${prefix}/meetings`) return true;
+  if (cleanPath === `${prefix}/calendar`) return true;
   if (cleanPath === `${prefix}/chat`) return check('chat.use');
 
   return false;
@@ -193,6 +196,7 @@ function AppRoutes() {
     else if (cleanPath === '/admin/permissions') content = <AdminPermissionsPage />;
     else if (cleanPath === '/admin/teams') content = <AdminTeamsPage />;
     else if (cleanPath === '/admin/registrations') content = <AdminRegistrationsPage />;
+    else if (cleanPath === '/admin/calendar') content = <CalendarPage />;
     else if (cleanPath === '/admin/audit') content = <AdminAuditPage />;
   } else {
     const prefix = getPortalHomePath(effectiveUser.role);
@@ -204,6 +208,7 @@ function AppRoutes() {
     else if (cleanPath === `${prefix}/requests`) content = <RequestsPage />;
     else if (cleanPath === `${prefix}/feedback`) content = <FeedbackPage />;
     else if (cleanPath === `${prefix}/meetings`) content = <MeetingsPage />;
+    else if (cleanPath === `${prefix}/calendar`) content = <CalendarPage />;
     else if (cleanPath === `${prefix}/chat`) content = <ChatPage />;
   }
 

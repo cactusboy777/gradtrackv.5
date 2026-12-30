@@ -38,61 +38,63 @@ export function RegistrationPage() {
     );
   }, [state.registrations, effectiveUser, activeTeamId]);
 
-  const defaultDoctorName = useMemo(() => {
-    const doc =
-      (team?.doctorId
-        ? state.users.find((u) => u.id === team.doctorId)
-        : undefined) ?? state.users.find((u) => u.role === 'doctor');
-    return doc?.name ?? 'د. خالد السيد';
-  }, [team?.doctorId, state.users]);
+  const doctorUsers = useMemo(
+    () => state.users.filter((u) => u.role === 'doctor'),
+    [state.users]
+  );
 
-  const [formValue, setFormValue] = useState<RegistrationFormValue>(() => {
+  const buildInitialFormValue = (): RegistrationFormValue => {
+    const fallbackDoc1 =
+      (team?.doctorId ? doctorUsers.find((u) => u.id === team.doctorId) : undefined) ??
+      doctorUsers[0];
+    const doc1 = existingRegistration?.doctor1Id
+      ? doctorUsers.find((u) => u.id === existingRegistration.doctor1Id) ?? fallbackDoc1
+      : fallbackDoc1;
+    const doc2IdSource =
+      existingRegistration?.doctor2Id ??
+      existingRegistration?.assistantDoctorId ??
+      team?.secondDoctorId;
+    const fallbackDoc2 =
+      (doc2IdSource ? doctorUsers.find((u) => u.id === doc2IdSource) : undefined) ??
+      doctorUsers.find((u) => u.id !== doc1?.id);
+    const doc2 = fallbackDoc2 && fallbackDoc2.id !== doc1?.id ? fallbackDoc2 : undefined;
+
     if (existingRegistration) {
       return {
-        coordinatorName: existingRegistration.coordinatorName,
+        coordinatorName: doc1?.name ?? existingRegistration.coordinatorName,
         projectName: existingRegistration.projectName,
         specialization: existingRegistration.specialization,
         projectNumber: existingRegistration.projectNumber,
         students: existingRegistration.students,
+        doctor1Id: doc1?.id,
+        assistantDoctorId: doc2?.id,
+        assistantDoctorName: doc2?.name,
       };
     }
     return {
-      coordinatorName: defaultDoctorName,
+      coordinatorName: doc1?.name ?? '',
       projectName: team?.title ?? '',
       specialization: SPECIALIZATION_OPTIONS[0],
       projectNumber: '',
       students: createEmptyRegistrationRows(effectiveUser),
-      assistantDoctorId: undefined,
-      assistantDoctorName: undefined,
+      doctor1Id: doc1?.id,
+      assistantDoctorId: doc2?.id,
+      assistantDoctorName: doc2?.name,
     };
-  });
+  };
+
+  const [formValue, setFormValue] = useState<RegistrationFormValue>(() =>
+    buildInitialFormValue()
+  );
 
   // Sync if existingRegistration updates (e.g., doctor approved or requested edit)
   useEffect(() => {
-    if (existingRegistration) {
-      setFormValue({
-        coordinatorName: existingRegistration.coordinatorName,
-        projectName: existingRegistration.projectName,
-        specialization: existingRegistration.specialization,
-        projectNumber: existingRegistration.projectNumber,
-        students: existingRegistration.students,
-        assistantDoctorId: existingRegistration.assistantDoctorId,
-        assistantDoctorName: existingRegistration.assistantDoctorName,
-      });
-    } else if (effectiveUser) {
-      setFormValue({
-        coordinatorName: defaultDoctorName,
-        projectName: team?.title ?? '',
-        specialization: SPECIALIZATION_OPTIONS[0],
-        projectNumber: '',
-        students: createEmptyRegistrationRows(effectiveUser),
-        assistantDoctorId: undefined,
-        assistantDoctorName: undefined,
-      });
-    }
-  }, [existingRegistration, effectiveUser, defaultDoctorName, team?.title]);
+    setFormValue(buildInitialFormValue());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [existingRegistration, effectiveUser?.id, team?.id, doctorUsers]);
 
   const [coordinatorErr, setCoordinatorErr] = useState<string | undefined>();
+  const [assistantDoctorErr, setAssistantDoctorErr] = useState<string | undefined>();
   const [projectNameErr, setProjectNameErr] = useState<string | undefined>();
   const [rowErrors, setRowErrors] = useState<Record<number, RegistrationRowErrors>>({});
   const [summaryError, setSummaryError] = useState('');
@@ -121,15 +123,21 @@ export function RegistrationPage() {
 
   const validateBeforeConfirm = (): boolean => {
     let nextCoordErr: string | undefined;
+    let nextAssistErr: string | undefined;
     let nextProjErr: string | undefined;
     const nextRowErrors: Record<number, RegistrationRowErrors> = {};
     let firstErrorMessage = '';
     let firstErrorId = '';
 
-    if (!formValue.coordinatorName.trim()) {
-      nextCoordErr = 'يرجى إدخال اسم المنسق.';
+    if (!formValue.doctor1Id) {
+      nextCoordErr = 'يرجى اختيار الدكتور الأول (المنسق).';
       firstErrorMessage ||= nextCoordErr;
       firstErrorId ||= 'reg-coordinator-name';
+    }
+    if (!formValue.assistantDoctorId || formValue.assistantDoctorId === formValue.doctor1Id) {
+      nextAssistErr = 'يرجى اختيار دكتور ثانٍ (المراجع) مختلف عن الدكتور الأول.';
+      firstErrorMessage ||= nextAssistErr;
+      firstErrorId ||= 'reg-assistant-doctor';
     }
     if (!formValue.projectName.trim()) {
       nextProjErr = 'يرجى إدخال اسم المشروع.';
@@ -196,6 +204,7 @@ export function RegistrationPage() {
     }
 
     setCoordinatorErr(nextCoordErr);
+    setAssistantDoctorErr(nextAssistErr);
     setProjectNameErr(nextProjErr);
     setRowErrors(nextRowErrors);
     setSummaryError(firstErrorMessage);
@@ -231,6 +240,7 @@ export function RegistrationPage() {
       coordinatorName: formValue.coordinatorName,
       projectName: formValue.projectName,
       specialization: formValue.specialization,
+      doctor1Id: formValue.doctor1Id,
       assistantDoctorId: formValue.assistantDoctorId,
       assistantDoctorName: formValue.assistantDoctorName,
       students: formValue.students.map((r, idx) =>
@@ -316,11 +326,28 @@ export function RegistrationPage() {
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            تم اعتماد الاستمارة رسمياً من {existingRegistration.doctorSignatureName} بتاريخ{' '}
-            {existingRegistration.approvedAt}. يمكنك طباعتها أو تصديرها PDF.
+            تم اعتماد الاستمارة رسمياً بتوقيع المنسق ({existingRegistration.doctorSignatureName})
+            والمراجع ({existingRegistration.reviewerName}) بتاريخ {existingRegistration.approvedAt}.
+            يمكنك طباعتها أو تصديرها PDF.
           </span>
         </div>
       )}
+
+      {existingRegistration?.status === 'pending' &&
+        (existingRegistration.doctorSignatureName || existingRegistration.reviewerName) && (
+          <div
+            role="status"
+            className="no-print rounded-xl border border-[#1F5FAE]/30 bg-[#1F5FAE]/10 px-4 py-3 text-xs font-bold text-[#1F5FAE] dark:border-blue-500/30 dark:bg-blue-950/40 dark:text-blue-300"
+          >
+            {existingRegistration.doctorSignatureName
+              ? `وقّع المنسق (${existingRegistration.doctorSignatureName}). `
+              : ''}
+            {existingRegistration.reviewerName
+              ? `وقّع المراجع (${existingRegistration.reviewerName}). `
+              : ''}
+            الاستمارة بانتظار استكمال موافقة الدكتورين للاعتماد النهائي.
+          </div>
+        )}
 
       {summaryError && (
         <div
@@ -340,7 +367,14 @@ export function RegistrationPage() {
           value={formValue}
           onChange={(next) => {
             setFormValue(next);
-            if (coordinatorErr && next.coordinatorName.trim()) setCoordinatorErr(undefined);
+            if (coordinatorErr && next.doctor1Id) setCoordinatorErr(undefined);
+            if (
+              assistantDoctorErr &&
+              next.assistantDoctorId &&
+              next.assistantDoctorId !== next.doctor1Id
+            ) {
+              setAssistantDoctorErr(undefined);
+            }
             if (projectNameErr && next.projectName.trim()) setProjectNameErr(undefined);
           }}
           readOnly={isLockedReadOnly}
@@ -352,6 +386,7 @@ export function RegistrationPage() {
           projectNameWarning={projectNameWarning}
           fieldErrors={{
             coordinatorName: coordinatorErr,
+            assistantDoctorName: assistantDoctorErr,
             projectName: projectNameErr,
             rows: rowErrors,
           }}
@@ -380,7 +415,7 @@ export function RegistrationPage() {
       <ConfirmDialog
         open={confirmOpen}
         title="تأكيد إرسال استمارة تسجيل بحث التخرج"
-        message={`سيتم إرسال استمارة مشروع "${formValue.projectName}" وإحالتها إلى المشرف الأكاديمي للاعتماد، وإضافة جميع الطلاب المسجلين إلى فريق المشروع ومجموعة المحادثة. هل تريد المتابعة؟`}
+        message={`سيتم إرسال استمارة مشروع "${formValue.projectName}" إلى الدكتورين المختارين للموافقة الثنائية والاعتماد، وإضافة جميع الطلاب المسجلين إلى فريق المشروع ومجموعة المحادثة. هل تريد المتابعة؟`}
         confirmLabel="تأكيد الإرسال"
         variant="primary"
         onConfirm={handleConfirmSubmit}

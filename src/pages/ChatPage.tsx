@@ -9,6 +9,7 @@ import {
   isFormerTeamMember,
   isStudentActive,
   isStudentReservationActive,
+  isProjectDoctor,
   searchDirectoryByCode,
 } from '../data/projectStore';
 import { formatFullArabicDateTime } from '../utils/formatArabic';
@@ -39,6 +40,9 @@ export function ChatPage() {
 
   // Get all available conversations (teams the user has access to)
   const supervisedTeams = useMemo(() => {
+    if (effectiveUser?.role === 'doctor' && !isPreviewMode) {
+      return state.teams.filter((t) => isProjectDoctor(state, effectiveUser, t));
+    }
     if (can('requests.manage') || isPreviewMode) return state.teams;
     if (effectiveUser?.teamId) {
       const own = state.teams.filter((t) => t.id === effectiveUser.teamId);
@@ -95,8 +99,12 @@ export function ChatPage() {
 
   if (!effectiveUser || !canUseChat) return null;
 
+  const doc1Name = state.users.find((u) => u.id === activeTeam?.doctorId)?.name;
+  const doc2Name = activeTeam?.secondDoctorId
+    ? state.users.find((u) => u.id === activeTeam.secondDoctorId)?.name
+    : undefined;
   const doctorName =
-    state.users.find((u) => u.id === activeTeam?.doctorId)?.name ?? 'غير معيّن';
+    [doc1Name, doc2Name].filter(Boolean).join(' و ') || 'غير معيّن';
   const leaderName =
     state.users.find((u) => u.id === activeTeam?.leaderId)?.name ?? 'غير معيّن';
 
@@ -480,7 +488,10 @@ export function ChatPage() {
                 if (!member) return null;
                 const isSelf = member.id === effectiveUser.id;
                 const isLeaderMember = member.id === activeTeam?.leaderId;
-                const isDoctorMember = member.id === activeTeam?.doctorId || member.role === 'doctor';
+                const isDoctorMember =
+                  member.id === activeTeam?.doctorId ||
+                  member.id === activeTeam?.secondDoctorId ||
+                  member.role === 'doctor';
                 const isPendingActivation =
                   member.role === 'student' && !isStudentActive(member, state);
                 return (

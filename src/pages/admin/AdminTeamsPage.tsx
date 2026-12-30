@@ -61,6 +61,7 @@ export function AdminTeamsPage() {
   const [teamDoctorId, setTeamDoctorId] = useState<string>(
     () => state.users.find((u) => u.role === 'doctor')?.id ?? ''
   );
+  const [teamSecondDoctorId, setTeamSecondDoctorId] = useState<string>('');
   const [formError, setFormError] = useState('');
 
   const [leaderConfirm, setLeaderConfirm] = useState<{
@@ -106,6 +107,7 @@ export function AdminTeamsPage() {
       code: teamCode,
       title: teamTitle,
       doctorId: teamDoctorId || null,
+      secondDoctorId: teamSecondDoctorId || null,
     });
     if (!res.ok) {
       setFormError(res.error || 'تعذر إنشاء الفريق.');
@@ -114,6 +116,7 @@ export function AdminTeamsPage() {
     setFormError('');
     setTeamCode('');
     setTeamTitle('');
+    setTeamSecondDoctorId('');
   };
 
   const openMoveModal = (stu: User, fromTeamId: string) => {
@@ -236,12 +239,17 @@ export function AdminTeamsPage() {
                 htmlFor="team-doctor-input"
                 className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
               >
-                الدكتور المشرف
+                الدكتور الأول (المنسق)
               </label>
               <select
                 id="team-doctor-input"
                 value={teamDoctorId}
-                onChange={(e) => setTeamDoctorId(e.target.value)}
+                onChange={(e) => {
+                  setTeamDoctorId(e.target.value);
+                  if (teamSecondDoctorId && teamSecondDoctorId === e.target.value) {
+                    setTeamSecondDoctorId('');
+                  }
+                }}
                 className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
               >
                 <option value="">بدون مشرف حالياً</option>
@@ -250,6 +258,30 @@ export function AdminTeamsPage() {
                     {d.name} ({d.code})
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="team-second-doctor-input"
+                className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
+              >
+                الدكتور الثاني (المراجع)
+              </label>
+              <select
+                id="team-second-doctor-input"
+                value={teamSecondDoctorId}
+                onChange={(e) => setTeamSecondDoctorId(e.target.value)}
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+              >
+                <option value="">اختر الدكتور الثاني</option>
+                {doctors
+                  .filter((d) => d.id !== teamDoctorId)
+                  .map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name} ({d.code})
+                    </option>
+                  ))}
               </select>
             </div>
           </div>
@@ -362,22 +394,50 @@ export function AdminTeamsPage() {
                     htmlFor={`doctor-select-${team.id}`}
                     className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
                   >
-                    الدكتور المشرف على الفريق
+                    الدكتور الأول (المنسق)
                   </label>
                   <select
                     id={`doctor-select-${team.id}`}
                     value={team.doctorId ?? ''}
                     onChange={(e) =>
-                      adminSetTeamDoctor(team.id, e.target.value || null)
+                      adminSetTeamDoctor(team.id, e.target.value || null, 'first')
                     }
                     className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
                   >
                     <option value="">بدون مشرف</option>
-                    {doctors.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({d.code})
-                      </option>
-                    ))}
+                    {doctors
+                      .filter((d) => d.id !== team.secondDoctorId)
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name} ({d.code})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor={`second-doctor-select-${team.id}`}
+                    className="mb-1.5 block text-xs font-bold text-[#14233A] dark:text-slate-200"
+                  >
+                    الدكتور الثاني (المراجع)
+                  </label>
+                  <select
+                    id={`second-doctor-select-${team.id}`}
+                    value={team.secondDoctorId ?? ''}
+                    onChange={(e) =>
+                      adminSetTeamDoctor(team.id, e.target.value || null, 'second')
+                    }
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  >
+                    <option value="">بدون دكتور ثانٍ</option>
+                    {doctors
+                      .filter((d) => d.id !== team.doctorId)
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.name} ({d.code})
+                        </option>
+                      ))}
                   </select>
                 </div>
               </div>
@@ -531,7 +591,7 @@ export function AdminTeamsPage() {
                     {team.chatMemberIds.map((id) => {
                       const member = state.users.find((u) => u.id === id);
                       if (!member) return null;
-                      const isDoc = member.id === team.doctorId;
+                      const isDoc = member.id === team.doctorId || member.id === team.secondDoctorId;
                       return (
                         <li
                           key={id}
