@@ -323,6 +323,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (!profileRow || profileRow.status === 'disabled') {
             await supabase.auth.signOut();
           } else {
+            // Best-effort reminder dispatch (hourly pg_cron is primary; this covers downtime)
+            try {
+              await supabase.rpc('gradtrack_dispatch_reminders');
+            } catch {
+              // ignore; cron will retry
+            }
             const loaded = await loadAppStateFromSupabase(session.user.id);
             if (!cancelled) {
               loaded.currentUserId = session.user.id;

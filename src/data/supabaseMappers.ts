@@ -500,6 +500,7 @@ export const mapUserNotificationToRow = (n: UserNotification): DbRow => ({
   user_id: n.userId,
   team_id: n.teamId,
   task_id: dbOpt(n.taskId),
+  meeting_id: dbOpt(n.meetingId),
   title: n.title,
   message: n.message,
   due_date: dbOpt(n.dueDate),
@@ -508,18 +509,28 @@ export const mapUserNotificationToRow = (n: UserNotification): DbRow => ({
   read_at: dbOpt(n.readAt),
 });
 
-export const mapRowToUserNotification = (r: DbRow): UserNotification => ({
-  id: str(r.id),
-  userId: str(r.user_id),
-  teamId: str(r.team_id),
-  taskId: r.task_id == null ? null : str(r.task_id),
-  title: str(r.title),
-  message: str(r.message),
-  dueDate: r.due_date == null ? null : str(r.due_date),
-  kind: (str(r.kind, 'task_created') === 'task_due_updated' ? 'task_due_updated' : 'task_created') as UserNotificationKind,
-  createdAt: str(r.created_at),
-  readAt: r.read_at == null ? null : str(r.read_at),
-});
+export const mapRowToUserNotification = (r: DbRow): UserNotification => {
+  const k = str(r.kind, 'task_created');
+  const kind: UserNotificationKind =
+    k === 'task_due_updated' ||
+    k === 'task_due_reminder' ||
+    k === 'meeting_reminder'
+      ? k
+      : 'task_created';
+  return {
+    id: str(r.id),
+    userId: str(r.user_id),
+    teamId: str(r.team_id),
+    taskId: r.task_id == null ? null : str(r.task_id),
+    ...(r.meeting_id ? { meetingId: str(r.meeting_id) } : {}),
+    title: str(r.title),
+    message: str(r.message),
+    dueDate: r.due_date == null ? null : str(r.due_date),
+    kind,
+    createdAt: str(r.created_at),
+    readAt: r.read_at == null ? null : str(r.read_at),
+  };
+};
 
 export const mapLoginNoticeToRow = (n: LoginNotice): DbRow => ({
   id: n.id,

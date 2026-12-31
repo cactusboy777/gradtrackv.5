@@ -511,6 +511,19 @@ test('registration approvals and per-user task notifications round-trip and diff
     mapRowToUserNotification({ ...notifRow, task_id: null, due_date: null, kind: 'task_due_updated', read_at: '2026-12-30T11:00:00.000Z' }),
     { ...notif, taskId: null, dueDate: null, kind: 'task_due_updated', readAt: '2026-12-30T11:00:00.000Z' }
   );
+  assert.deepEqual(
+    mapRowToUserNotification({
+      ...notifRow,
+      task_id: null,
+      meeting_id: 'meet-1',
+      kind: 'meeting_reminder',
+    }),
+    { ...notif, taskId: null, meetingId: 'meet-1', kind: 'meeting_reminder', readAt: null }
+  );
+  assert.equal(
+    mapRowToUserNotification({ ...notifRow, task_id: null, kind: 'task_due_reminder' }).kind,
+    'task_due_reminder'
+  );
 
   const base = createEmptyAppState();
   const s1: AppState = {

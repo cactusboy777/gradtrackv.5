@@ -326,13 +326,18 @@ export interface SubmissionNotification {
   readByIds: string[];
 }
 
-export type UserNotificationKind = 'task_created' | 'task_due_updated';
+export type UserNotificationKind =
+  | 'task_created'
+  | 'task_due_updated'
+  | 'task_due_reminder'
+  | 'meeting_reminder';
 
 export interface UserNotification {
   id: string;
   userId: string;
   teamId: string;
   taskId?: string | null;
+  meetingId?: string | null;
   title: string;
   message: string;
   dueDate?: string | null;
