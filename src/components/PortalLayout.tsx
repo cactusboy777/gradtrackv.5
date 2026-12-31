@@ -265,8 +265,8 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
           <div
             role="region"
             aria-label="قائمة إشعارات المهام"
-            className={`absolute left-0 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#DDE4EF] bg-white text-right shadow-xl dark:border-[#313D45] dark:bg-[#202C33] ${
-              placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
+            className={`absolute z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#DDE4EF] bg-white text-right shadow-xl dark:border-[#313D45] dark:bg-[#202C33] ${
+              placement === 'top' ? 'right-0 bottom-full mb-2' : 'left-0 top-full mt-2'
             }`}
           >
             <div className="flex items-center justify-between border-b border-[#DDE4EF] px-3.5 py-2.5 dark:border-[#313D45]">
