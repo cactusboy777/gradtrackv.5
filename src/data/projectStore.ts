@@ -747,7 +747,10 @@ export function canTransitionTaskStatus(
     return can(user, 'tasks.start', rolePermissions);
   }
   if (fromStatus === 'in_progress' && toStatus === 'in_review') {
-    return can(user, 'tasks.set_review_done', rolePermissions);
+    return (
+      can(user, 'tasks.start', rolePermissions) ||
+      can(user, 'tasks.set_review_done', rolePermissions)
+    );
   }
   if (fromStatus === 'in_review' && (toStatus === 'done' || toStatus === 'in_progress')) {
     return can(user, 'tasks.set_review_done', rolePermissions);

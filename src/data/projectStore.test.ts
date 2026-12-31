@@ -195,7 +195,7 @@ test('task transitions and submissions respect permissions and validation for ac
   const doctor = state.users.find((u) => u.code === 'DR-01')!;
 
   assert.equal(canTransitionTaskStatus(student, 'todo', 'in_progress', state.rolePermissions), true);
-  assert.equal(canTransitionTaskStatus(student, 'in_progress', 'in_review', state.rolePermissions), false);
+  assert.equal(canTransitionTaskStatus(student, 'in_progress', 'in_review', state.rolePermissions), true);
   assert.equal(canTransitionTaskStatus(leader, 'in_progress', 'done', state.rolePermissions), false);
   assert.equal(canTransitionTaskStatus(doctor, 'in_progress', 'in_review', state.rolePermissions), true);
   assert.equal(canTransitionTaskStatus(doctor, 'in_review', 'done', state.rolePermissions), true);

@@ -485,45 +485,46 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
 
           {/* Sidebar User Footer */}
           <div className="border-t border-[#DDE4EF] p-4 dark:border-[#313D45]">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                    currentUser.role === 'leader'
-                      ? 'bg-[#F5A623]/20 text-[#A86A00] dark:text-[#FBBF24]'
-                      : 'bg-[#1F5FAE]/12 text-[#1F5FAE] dark:bg-[#1F5FAE]/30 dark:text-[#60A5FA]'
-                  }`}
-                >
-                  {myAvatarUrl ? (
-                    <img
-                      src={myAvatarUrl}
-                      alt={`صورة ${currentUser.name}`}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    initialChar
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-[#14233A] dark:text-[#E9EDEF]">
-                    {currentUser.name}
-                  </p>
-                  <p className="tabular-nums truncate text-xs text-[#5D6B82] dark:text-slate-400">
-                    {currentUser.role === 'doctor'
-                      ? 'المشرف الأكاديمي'
-                      : currentUser.role === 'admin'
-                      ? currentUser.email
-                      : `كود: ${currentUser.code}`}
-                  </p>
-                </div>
+            <div className="flex items-center gap-3">
+              <div
+                className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold ring-2 ring-white dark:ring-[#374248] ${
+                  currentUser.role === 'leader'
+                    ? 'bg-[#F5A623]/20 text-[#A86A00] dark:text-[#FBBF24]'
+                    : 'bg-[#1F5FAE]/12 text-[#1F5FAE] dark:bg-[#1F5FAE]/30 dark:text-[#60A5FA]'
+                }`}
+              >
+                {myAvatarUrl ? (
+                  <img
+                    src={myAvatarUrl}
+                    alt={`صورة ${currentUser.name}`}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                ) : (
+                  initialChar
+                )}
               </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-[#14233A] dark:text-[#E9EDEF]">
+                  {currentUser.name}
+                </p>
+                <p className="tabular-nums truncate text-xs text-[#5D6B82] dark:text-slate-400">
+                  {currentUser.role === 'doctor'
+                    ? 'المشرف الأكاديمي'
+                    : currentUser.role === 'admin'
+                    ? currentUser.email
+                    : `كود: ${currentUser.code}`}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center gap-2">
               {renderNotificationBell('top')}
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
                 title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-[#F3F6FB] hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:text-slate-300 dark:hover:bg-[#374248]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-[#F3F6FB] hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:text-slate-300 dark:hover:bg-[#374248]"
               >
                 {theme === 'dark' ? (
                   <Sun className="h-4 w-4" aria-hidden="true" />
@@ -531,6 +532,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
                   <Moon className="h-4 w-4" aria-hidden="true" />
                 )}
               </button>
+              <span className="min-w-0 flex-1 text-left text-[11px] text-[#5D6B82] dark:text-slate-400" />
             </div>
 
             <button
