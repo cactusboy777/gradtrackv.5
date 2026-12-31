@@ -1,9 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Calendar, ExternalLink, Search, Send, UserMinus, UserPlus, Users } from 'lucide-react';
+import {
+  BarChart3,
+  Calendar,
+  Camera,
+  Download,
+  ExternalLink,
+  Mic,
+  Paperclip,
+  Plus,
+  Search,
+  Send,
+  Square,
+  Trash2,
+  UserMinus,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useStore } from '../context/StoreContext';
 import {
+  CHAT_REACTION_EMOJIS,
   MAX_GROUP_MEMBERS,
+  canDeleteChatMessage,
+  canManageTeamChatImage,
   getNextApprovedMeeting,
   getVisibleChatMessages,
   isFormerTeamMember,
@@ -12,7 +32,167 @@ import {
   isProjectDoctor,
   searchDirectoryByCode,
 } from '../data/projectStore';
+import { AVATARS_BUCKET, CHAT_ATTACHMENTS_BUCKET, getPrivateFileSignedUrl } from '../data/supabaseSync';
+import type { ChatMessage, ChatPoll } from '../data/projectStore';
 import { formatFullArabicDateTime } from '../utils/formatArabic';
+
+function usePrivateUrl(bucket: string, path: string | null | undefined): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!path) {
+      setUrl(null);
+      return;
+    }
+    let cancelled = false;
+    void getPrivateFileSignedUrl(bucket, path, 3600)
+      .then((next) => {
+        if (!cancelled) setUrl(next);
+      })
+      .catch(() => {
+        if (!cancelled) setUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bucket, path]);
+  return url;
+}
+
+function formatFileSize(size: number | undefined): string {
+  if (size == null) return '';
+  if (size < 1024) return `${size} بايت`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} كيلوبايت`;
+  return `${(size / (1024 * 1024)).toFixed(1)} ميجابايت`;
+}
+
+interface MessageBodyProps {
+  message: ChatMessage;
+  poll?: ChatPoll;
+  isMine: boolean;
+  pollVotes: string[];
+  totalVoters: number;
+  onVote: (optionId: string) => void;
+  onClosePoll: () => void;
+  canClosePoll: boolean;
+}
+
+function MessageBody({
+  message,
+  poll,
+  isMine,
+  pollVotes,
+  totalVoters,
+  onVote,
+  onClosePoll,
+  canClosePoll,
+}: MessageBodyProps) {
+  const attachmentUrl = usePrivateUrl(CHAT_ATTACHMENTS_BUCKET, message.attachmentPath);
+
+  if (message.messageType === 'file') {
+    return (
+      <div className="space-y-1.5">
+        {message.text && <p className="text-sm leading-relaxed">{message.text}</p>}
+        {attachmentUrl ? (
+          <a
+            href={attachmentUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold ${
+              isMine
+                ? 'bg-white/20 text-white hover:bg-white/30'
+                : 'bg-[#1F5FAE]/10 text-[#1F5FAE] hover:bg-[#1F5FAE]/20 dark:text-[#60A5FA]'
+            }`}
+          >
+            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="max-w-[180px] truncate">{message.attachmentName || 'مرفق'}</span>
+            {message.attachmentSize != null && (
+              <span className="opacity-75">({formatFileSize(message.attachmentSize)})</span>
+            )}
+          </a>
+        ) : (
+          <p className="text-xs opacity-75">جارٍ تحميل المرفق...</p>
+        )}
+      </div>
+    );
+  }
+
+  if (message.messageType === 'audio') {
+    return (
+      <div className="space-y-1.5">
+        {message.text && <p className="text-sm leading-relaxed">{message.text}</p>}
+        {attachmentUrl ? (
+          <audio controls src={attachmentUrl} className="h-9 w-56 max-w-full" />
+        ) : (
+          <p className="text-xs opacity-75">جارٍ تحميل التسجيل...</p>
+        )}
+        {message.audioDurationSec != null && (
+          <p className="text-[10px] opacity-75">المدة: {message.audioDurationSec} ثانية</p>
+        )}
+      </div>
+    );
+  }
+
+  if (message.messageType === 'poll' && poll) {
+    return (
+      <div className="space-y-2">
+        <p className="flex items-center gap-1.5 text-sm font-extrabold leading-relaxed">
+          <BarChart3 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{poll.question}</span>
+        </p>
+        <div className="space-y-1.5">
+          {poll.options.map((opt) => {
+            const votes = pollVotes.filter((v) => v === opt.id);
+            const count = votes.length;
+            const percent = totalVoters > 0 ? Math.round((count / totalVoters) * 100) : 0;
+            const selected = votes.length > 0;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                disabled={poll.isClosed}
+                onClick={() => onVote(opt.id)}
+                className={`relative w-full overflow-hidden rounded-lg border px-3 py-1.5 text-right text-xs font-bold transition-colors disabled:cursor-not-allowed ${
+                  selected
+                    ? isMine
+                      ? 'border-white/70 bg-white/25 text-white'
+                      : 'border-[#1F5FAE] bg-[#1F5FAE]/10 text-[#1F5FAE] dark:text-[#60A5FA]'
+                    : isMine
+                    ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
+                    : 'border-[#DDE4EF] bg-[#F3F6FB] text-[#14233A] hover:border-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-100'
+                }`}
+              >
+                <span
+                  className="absolute inset-y-0 right-0 bg-[#1F5FAE]/15 dark:bg-[#60A5FA]/20"
+                  style={{ width: `${percent}%` }}
+                  aria-hidden="true"
+                />
+                <span className="relative flex items-center justify-between gap-2">
+                  <span className="truncate">{opt.text}</span>
+                  <span className="tabular-nums shrink-0">{count} ({percent}%)</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-[10px] opacity-75">
+          {poll.isMultiple ? 'يمكن اختيار أكثر من إجابة' : 'إجابة واحدة'} · إجمالي المصوّتين: {totalVoters}
+          {poll.isClosed ? ' · مغلق' : ''}
+        </p>
+        {canClosePoll && !poll.isClosed && (
+          <button
+            type="button"
+            onClick={onClosePoll}
+            className="rounded-md border border-current/30 px-2 py-0.5 text-[10px] font-bold opacity-80 hover:opacity-100"
+          >
+            إغلاق الاستطلاع
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return <p className="text-sm leading-relaxed">{message.text}</p>;
+}
 
 export function ChatPage() {
   const {
@@ -22,7 +202,15 @@ export function ChatPage() {
     setActiveTeamId,
     can,
     isPreviewMode,
+    showToast,
     sendChatMessage,
+    sendChatAttachment,
+    deleteChatMessage,
+    toggleChatReaction,
+    createChatPoll,
+    voteChatPoll,
+    closeChatPoll,
+    updateTeamChatImage,
     addChatMember,
     removeChatMember,
   } = useStore();
@@ -31,14 +219,26 @@ export function ChatPage() {
   const [codeQuery, setCodeQuery] = useState('');
   const [addCodeInput, setAddCodeInput] = useState('');
   const [removeTarget, setRemoveTarget] = useState<{ id: string; name: string } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [showPollForm, setShowPollForm] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState('');
+  const [pollOptions, setPollOptions] = useState(['', '']);
+  const [pollMultiple, setPollMultiple] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [busyUpload, setBusyUpload] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const groupImageInputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordTimerRef = useRef<number | null>(null);
 
   const canUseChat = can('chat.use');
   const canManageMembers = can('chat.manage_members');
   const activeConversationId = activeTeamId;
   const setActiveConversationId = setActiveTeamId;
 
-  // Get all available conversations (teams the user has access to)
   const supervisedTeams = useMemo(() => {
     if (effectiveUser?.role === 'doctor' && !isPreviewMode) {
       return state.teams.filter((t) => isProjectDoctor(state, effectiveUser, t));
@@ -60,24 +260,19 @@ export function ChatPage() {
   );
 
   const chatMemberIds = useMemo(() => activeTeam?.chatMemberIds ?? [], [activeTeam]);
-
-  // Get messages for the active conversation
   const teamMessages = useMemo(
     () => getVisibleChatMessages(state, effectiveUser, activeConversationId),
     [state, effectiveUser, activeConversationId]
   );
-
   const nextMeeting = useMemo(
     () => getNextApprovedMeeting(state, activeConversationId, effectiveUser),
     [state, activeConversationId, effectiveUser]
   );
-
   const codeSearchResults = useMemo(
     () => (codeQuery.trim() ? searchDirectoryByCode(state, codeQuery) : []),
     [state, codeQuery]
   );
 
-  // Build conversation list - show all teams the user can access
   const conversations = useMemo(() => {
     return supervisedTeams.map((t) => ({
       id: t.id,
@@ -91,11 +286,57 @@ export function ChatPage() {
     }));
   }, [supervisedTeams]);
 
+  const groupImageUrl = usePrivateUrl(AVATARS_BUCKET, activeTeam?.chatImagePath);
+  const canChangeGroupImage = Boolean(
+    activeTeam && effectiveUser && canManageTeamChatImage(state, effectiveUser, activeTeam.id)
+  );
   const isGroupFull = chatMemberIds.length >= MAX_GROUP_MEMBERS;
+
+  const pollByMessageId = useMemo(() => {
+    const map = new Map<string, ChatPoll>();
+    for (const p of state.chatPolls ?? []) map.set(p.messageId, p);
+    return map;
+  }, [state.chatPolls]);
+
+  const votesByPollId = useMemo(() => {
+    const map = new Map<string, { optionId: string; userId: string }[]>();
+    for (const v of state.chatPollVotes ?? []) {
+      const list = map.get(v.pollId) ?? [];
+      list.push({ optionId: v.optionId, userId: v.userId });
+      map.set(v.pollId, list);
+    }
+    return map;
+  }, [state.chatPollVotes]);
+
+  const reactionsByMessageId = useMemo(() => {
+    const map = new Map<string, { emoji: string; count: number; mine: boolean }[]>();
+    for (const r of state.chatReactions ?? []) {
+      const list = map.get(r.messageId) ?? [];
+      const entry = list.find((x) => x.emoji === r.emoji);
+      if (entry) {
+        entry.count += 1;
+        if (r.userId === effectiveUser?.id) entry.mine = true;
+      } else {
+        list.push({ emoji: r.emoji, count: 1, mine: r.userId === effectiveUser?.id });
+      }
+      map.set(r.messageId, list);
+    }
+    return map;
+  }, [state.chatReactions, effectiveUser]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [teamMessages.length, activeConversationId]);
+
+  useEffect(() => {
+    return () => {
+      if (recordTimerRef.current !== null) window.clearInterval(recordTimerRef.current);
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        recorderRef.current.stop();
+      }
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
   if (!effectiveUser || !canUseChat) return null;
 
@@ -103,24 +344,120 @@ export function ChatPage() {
   const doc2Name = activeTeam?.secondDoctorId
     ? state.users.find((u) => u.id === activeTeam.secondDoctorId)?.name
     : undefined;
-  const doctorName =
-    [doc1Name, doc2Name].filter(Boolean).join(' و ') || 'غير معيّن';
-  const leaderName =
-    state.users.find((u) => u.id === activeTeam?.leaderId)?.name ?? 'غير معيّن';
+  const doctorName = [doc1Name, doc2Name].filter(Boolean).join(' و ') || 'غير معيّن';
+  const leaderName = state.users.find((u) => u.id === activeTeam?.leaderId)?.name ?? 'غير معيّن';
+
+  const stopRecording = () => {
+    if (recordTimerRef.current !== null) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    setIsRecording(false);
+    const rec = recorderRef.current;
+    recorderRef.current = null;
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+    if (rec && rec.state !== 'inactive') rec.stop();
+  };
+
+  const handleToggleRecording = async () => {
+    if (isRecording) {
+      stopRecording();
+      return;
+    }
+    if (!activeTeam || isPreviewMode) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showToast('error', 'التسجيل الصوتي غير مدعوم في هذا المتصفح.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : undefined;
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      const chunks: BlobPart[] = [];
+      const startedAt = Date.now();
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        const durationSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+        const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size === 0) return;
+        const file = new File([blob], `voice-${Date.now()}.webm`, {
+          type: blob.type || 'audio/webm',
+        });
+        void sendChatAttachment({
+          file,
+          isAudio: true,
+          audioDurationSec: durationSec,
+          teamId: activeTeam.id,
+        });
+      };
+      recorderRef.current = recorder;
+      mediaStreamRef.current = stream;
+      setRecordingSeconds(0);
+      setIsRecording(true);
+      recorder.start();
+      recordTimerRef.current = window.setInterval(() => {
+        setRecordingSeconds(Math.round((Date.now() - startedAt) / 1000));
+      }, 500);
+    } catch {
+      showToast('error', 'تعذر الوصول للميكروفون. تأكد من السماح باستخدامه.');
+    }
+  };
+
+  const handleFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeTeam) return;
+    setBusyUpload(true);
+    try {
+      await sendChatAttachment({ file, teamId: activeTeam.id });
+    } finally {
+      setBusyUpload(false);
+    }
+  };
+
+  const handleGroupImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeTeam) return;
+    setBusyUpload(true);
+    try {
+      await updateTeamChatImage(activeTeam.id, file);
+    } finally {
+      setBusyUpload(false);
+    }
+  };
 
   const handleSend = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (isPreviewMode || !messageInput.trim() || !activeTeam) return;
     const res = sendChatMessage(messageInput, activeTeam.id);
-    if (res.ok) {
-      setMessageInput('');
-    }
+    if (res.ok) setMessageInput('');
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
+    }
+  };
+
+  const handleCreatePoll = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTeam) return;
+    const res = createChatPoll({
+      question: pollQuestion,
+      options: pollOptions,
+      isMultiple: pollMultiple,
+      teamId: activeTeam.id,
+    });
+    if (res.ok) {
+      setShowPollForm(false);
+      setPollQuestion('');
+      setPollOptions(['', '']);
+      setPollMultiple(false);
     }
   };
 
@@ -143,7 +480,6 @@ export function ChatPage() {
 
   return (
     <div className="space-y-4">
-      {/* Conversations Selection Header */}
       {supervisedTeams.length > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE4EF] bg-white px-4 py-3 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
           <span className="text-xs font-bold text-[#5D6B82] dark:text-slate-300">
@@ -165,7 +501,6 @@ export function ChatPage() {
       )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Main WhatsApp-Style Chat Column */}
         <section
           aria-label="المحادثة الجماعية"
           className="flex h-[calc(100vh-13.5rem)] min-h-[480px] max-h-[680px] flex-col overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs lg:col-span-8 dark:border-[#24344D] dark:bg-[#131E32]"
@@ -173,9 +508,47 @@ export function ChatPage() {
           {/* Chat Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] px-5 py-3.5 dark:border-[#24344D]">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1F5FAE] text-xs font-extrabold text-white">
-                GP
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1F5FAE] text-xs font-extrabold text-white">
+                {groupImageUrl ? (
+                  <img src={groupImageUrl} alt="صورة الجروب" className="h-full w-full object-cover" />
+                ) : (
+                  'GP'
+                )}
               </div>
+              {canChangeGroupImage && (
+                <div className="flex items-center gap-1">
+                  <input
+                    ref={groupImageInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleGroupImagePick}
+                  />
+                  <button
+                    type="button"
+                    disabled={isPreviewMode || busyUpload}
+                    onClick={() => groupImageInputRef.current?.click()}
+                    aria-label="تغيير صورة الجروب"
+                    title="تغيير صورة الجروب"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#1F5FAE]/10 px-2 py-1.5 text-[11px] font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/20 disabled:opacity-50 dark:text-[#60A5FA]"
+                  >
+                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>صورة الجروب</span>
+                  </button>
+                  {activeTeam?.chatImagePath && (
+                    <button
+                      type="button"
+                      disabled={isPreviewMode || busyUpload}
+                      onClick={() => void updateTeamChatImage(activeTeam.id, null)}
+                      aria-label="إزالة صورة الجروب"
+                      title="إزالة صورة الجروب"
+                      className="rounded-lg p-1.5 text-[#C8372D] hover:bg-[#C8372D]/10 disabled:opacity-50"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
               <div>
                 <h1 className="text-base font-extrabold text-[#14233A] dark:text-white">
                   {activeTeam?.code ?? ''} — {activeTeam?.title ?? ''}
@@ -194,9 +567,8 @@ export function ChatPage() {
             </span>
           </div>
 
-          {/* Pinned Next Approved Meeting Link */}
           {nextMeeting && (
-            <div className="flex items-center justify-between gap-3 border-b border-[#DDE4EF] bg-[#F3F6FB] px-5 py-2.5 text-xs dark-border-[#24344D] dark:bg-[#0F1829]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#DDE4EF] bg-[#F3F6FB] px-5 py-2.5 text-xs dark:border-[#24344D] dark:bg-[#0F1829]">
               <div className="flex min-w-0 items-center gap-2 text-[#14233A] dark:text-slate-200">
                 <Calendar className="h-4 w-4 shrink-0 text-[#1F5FAE] dark:text-[#60A5FA]" aria-hidden="true" />
                 <span className="shrink-0 font-bold">الاجتماع القادم:</span>
@@ -230,11 +602,23 @@ export function ChatPage() {
               teamMessages.map((msg) => {
                 const isMine = msg.senderId === effectiveUser.id;
                 const former = isFormerTeamMember(state, msg.senderId, activeConversationId);
+                const poll = pollByMessageId.get(msg.id);
+                const pollVotes = votesByPollId.get(poll?.id ?? '') ?? [];
+                const totalVoters = new Set(pollVotes.map((v) => v.userId)).size;
+                const myVotes = pollVotes
+                  .filter((v) => v.userId === effectiveUser.id)
+                  .map((v) => v.optionId);
+                const reactions = reactionsByMessageId.get(msg.id) ?? [];
+                const canDelete = canDeleteChatMessage(state, effectiveUser, msg);
+                const canClose =
+                  Boolean(poll) &&
+                  !poll!.isClosed &&
+                  (poll!.createdBy === effectiveUser.id ||
+                    effectiveUser.role === 'admin' ||
+                    isProjectDoctor(state, effectiveUser, msg.teamId) ||
+                    activeTeam?.leaderId === effectiveUser.id);
                 return (
-                  <div
-                    key={msg.id}
-                    className={`flex ${isMine ? 'justify-start' : 'justify-end'}`}
-                  >
+                  <div key={msg.id} className={`flex ${isMine ? 'justify-start' : 'justify-end'}`}>
                     <div
                       className={`max-w-[82%] rounded-xl px-4 py-2.5 shadow-xs ${
                         isMine
@@ -258,14 +642,70 @@ export function ChatPage() {
                           )}
                         </p>
                       )}
-                      <p className="text-sm leading-relaxed">{msg.text}</p>
-                      <p
-                        className={`tabular-nums mt-1 text-[10px] ${
-                          isMine ? 'text-blue-100' : 'text-[#5D6B82] dark:text-slate-400'
-                        }`}
-                      >
-                        {msg.timestamp}
-                      </p>
+                      <MessageBody
+                        message={msg}
+                        poll={poll}
+                        isMine={isMine}
+                        pollVotes={myVotes}
+                        totalVoters={totalVoters}
+                        onVote={(optionId) => {
+                          if (poll) voteChatPoll(poll.id, optionId);
+                        }}
+                        onClosePoll={() => {
+                          if (poll) closeChatPoll(poll.id);
+                        }}
+                        canClosePoll={canClose}
+                      />
+                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                        <p
+                          className={`tabular-nums text-[10px] ${
+                            isMine ? 'text-blue-100' : 'text-[#5D6B82] dark:text-slate-400'
+                          }`}
+                        >
+                          {msg.timestamp}
+                        </p>
+                        <div className="flex items-center gap-1">
+                          {canDelete && !isPreviewMode && (
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(msg.id)}
+                              aria-label="حذف الرسالة"
+                              title="حذف الرسالة"
+                              className={`rounded p-1 transition-colors ${
+                                isMine
+                                  ? 'text-blue-100 hover:bg-white/20'
+                                  : 'text-[#5D6B82] hover:bg-[#C8372D]/10 hover:text-[#C8372D] dark:text-slate-400'
+                              }`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          )}
+                          {CHAT_REACTION_EMOJIS.map((emoji) => {
+                            const entry = reactions.find((r) => r.emoji === emoji);
+                            return (
+                              <button
+                                key={emoji}
+                                type="button"
+                                disabled={isPreviewMode}
+                                onClick={() => toggleChatReaction(msg.id, emoji)}
+                                title={`تفاعل ${emoji}`}
+                                className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] transition-colors disabled:opacity-50 ${
+                                  entry?.mine
+                                    ? isMine
+                                      ? 'bg-white/25'
+                                      : 'bg-[#1F5FAE]/15'
+                                    : isMine
+                                    ? 'hover:bg-white/20'
+                                    : 'hover:bg-[#1F5FAE]/10'
+                                }`}
+                              >
+                                <span>{emoji}</span>
+                                {entry && <span className="tabular-nums font-bold">{entry.count}</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );
@@ -274,28 +714,162 @@ export function ChatPage() {
             <div ref={messagesEndRef} />
           </div>
 
+          {showPollForm && (
+            <form
+              onSubmit={handleCreatePoll}
+              className="space-y-2 border-t border-[#DDE4EF] bg-[#F3F6FB] p-3.5 dark:border-[#24344D] dark:bg-[#0F1829]"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-extrabold text-[#14233A] dark:text-white">استطلاع جديد</p>
+                <button
+                  type="button"
+                  onClick={() => setShowPollForm(false)}
+                  aria-label="إلغاء الاستطلاع"
+                  className="rounded p-1 text-[#5D6B82] hover:bg-slate-200/60 dark:text-slate-400"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <input
+                type="text"
+                value={pollQuestion}
+                onChange={(e) => setPollQuestion(e.target.value)}
+                placeholder="اكتب سؤال الاستطلاع..."
+                aria-label="سؤال الاستطلاع"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+              />
+              <div className="space-y-1.5">
+                {pollOptions.map((opt, i) => (
+                  <div key={i} className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={opt}
+                      onChange={(e) =>
+                        setPollOptions((prev) => prev.map((x, idx) => (idx === i ? e.target.value : x)))
+                      }
+                      placeholder={`الخيار ${i + 1}`}
+                      aria-label={`الخيار ${i + 1}`}
+                      className="min-w-0 flex-1 rounded-xl border border-[#DDE4EF] bg-white px-3 py-1.5 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                    />
+                    {pollOptions.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => setPollOptions((prev) => prev.filter((_, idx) => idx !== i))}
+                        aria-label={`حذف الخيار ${i + 1}`}
+                        className="rounded p-1 text-[#C8372D]"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  {pollOptions.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setPollOptions((prev) => [...prev, ''])}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32] dark:text-[#60A5FA]"
+                    >
+                      <Plus className="h-3 w-3" aria-hidden="true" />
+                      <span>خيار</span>
+                    </button>
+                  )}
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#5D6B82] dark:text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={pollMultiple}
+                      onChange={(e) => setPollMultiple(e.target.checked)}
+                    />
+                    <span>أكثر من إجابة</span>
+                  </label>
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#1F5FAE] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#184c8e]"
+                >
+                  نشر الاستطلاع
+                </button>
+              </div>
+            </form>
+          )}
+
           {/* Message Input Bar */}
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-3 border-t border-[#DDE4EF] bg-white p-3.5 dark:border-[#24344D] dark:bg-[#131E32]"
+            className="flex items-center gap-2 border-t border-[#DDE4EF] bg-white p-3.5 dark:border-[#24344D] dark:bg-[#131E32]"
           >
             <input
-              type="text"
-              disabled={isPreviewMode}
-              value={messageInput}
-              onChange={(e) => setMessageInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={
-                isPreviewMode
-                  ? 'وضع المعاينة للقراءة فقط — الإرسال معطّل'
-                  : 'اكتب رسالتك هنا... (اضغط Enter للإرسال)'
-              }
-              aria-label="كتابة رسالة في المحادثة الجماعية"
-              className="flex-1 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-4 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white dark:focus:bg-[#0F1829]"
+              ref={fileInputRef}
+              type="file"
+              className="hidden"
+              onChange={handleFilePick}
+              aria-label="إرفاق ملف"
             />
             <button
+              type="button"
+              disabled={isPreviewMode || busyUpload || isRecording}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label="إرفاق ملف"
+              title="إرفاق ملف"
+              className="rounded-xl p-2 text-[#5D6B82] hover:bg-[#1F5FAE]/10 hover:text-[#1F5FAE] disabled:opacity-50 dark:text-slate-300 dark:hover:text-[#60A5FA]"
+            >
+              <Paperclip className="h-4.5 w-4.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              disabled={isPreviewMode || busyUpload || !activeTeam}
+              onClick={() => void handleToggleRecording()}
+              aria-label={isRecording ? 'إيقاف التسجيل وإرساله' : 'تسجيل صوتي'}
+              title={isRecording ? 'إيقاف التسجيل وإرساله' : 'تسجيل صوتي'}
+              className={`rounded-xl p-2 transition-colors disabled:opacity-50 ${
+                isRecording
+                  ? 'bg-[#C8372D] text-white'
+                  : 'text-[#5D6B82] hover:bg-[#1F5FAE]/10 hover:text-[#1F5FAE] dark:text-slate-300'
+              }`}
+            >
+              {isRecording ? (
+                <Square className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Mic className="h-4.5 w-4.5" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={isPreviewMode || busyUpload || isRecording}
+              onClick={() => setShowPollForm((v) => !v)}
+              aria-label="إنشاء استطلاع"
+              title="إنشاء استطلاع"
+              className="rounded-xl p-2 text-[#5D6B82] hover:bg-[#1F5FAE]/10 hover:text-[#1F5FAE] disabled:opacity-50 dark:text-slate-300 dark:hover:text-[#60A5FA]"
+            >
+              <BarChart3 className="h-4.5 w-4.5" aria-hidden="true" />
+            </button>
+            {isRecording ? (
+              <div className="flex flex-1 items-center gap-2 rounded-xl bg-[#C8372D]/10 px-4 py-2.5 text-xs font-bold text-[#C8372D] dark:bg-red-950/50 dark:text-red-300">
+                <span className="h-2 w-2 animate-pulse rounded-full bg-[#C8372D]" />
+                <span className="tabular-nums">جارٍ التسجيل... {recordingSeconds} ث</span>
+                <span className="text-[11px] font-normal">اضغط إيقاف للإرسال</span>
+              </div>
+            ) : (
+              <input
+                type="text"
+                disabled={isPreviewMode || busyUpload}
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={
+                  isPreviewMode
+                    ? 'وضع المعاينة للقراءة فقط — الإرسال معطّل'
+                    : 'اكتب رسالتك هنا... (اضغط Enter للإرسال)'
+                }
+                aria-label="كتابة رسالة في المحادثة الجماعية"
+                className="flex-1 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-4 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white dark:focus:bg-[#0F1829]"
+              />
+            )}
+            <button
               type="submit"
-              disabled={isPreviewMode || !messageInput.trim()}
+              disabled={isPreviewMode || busyUpload || isRecording || !messageInput.trim()}
               className="inline-flex items-center gap-2 rounded-xl bg-[#1F5FAE] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#184c8e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE]"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
@@ -318,7 +892,6 @@ export function ChatPage() {
             </span>
           </div>
 
-          {/* Search by Student Code (supports Arabic & English digits) */}
           <div className="space-y-2.5 border-b border-[#DDE4EF] p-4 dark:border-[#24344D]">
             <div className="relative">
               <Search
@@ -363,7 +936,6 @@ export function ChatPage() {
             )}
           </div>
 
-          {/* Conversations List */}
           {supervisedTeams.length > 1 && (
             <div className="space-y-3 p-4">
               <p className="mb-2 text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -400,7 +972,6 @@ export function ChatPage() {
             </div>
           )}
 
-          {/* Search Results Section */}
           {codeQuery.trim() ? (
             <div className="flex-1 overflow-y-auto p-3">
               <p className="mb-2 px-1 text-[11px] font-bold text-[#5D6B82] dark:text-slate-400">
@@ -463,7 +1034,7 @@ export function ChatPage() {
                               isMember
                                 ? 'bg-[#1D8A5A]/12 text-[#1D8A5A] dark:text-emerald-300'
                                 : isInAnotherTeam
-                                ? 'bg-[#C8372D]/12 text-[#C8372D] dark:text-red-300'
+                                ? 'bg-[#C8372D]/12 text-[#C8372D] dark:bg-red-950/60 dark:text-red-300'
                                 : 'bg-slate-200/70 text-[#5D6B82] dark:bg-slate-800 dark:text-slate-400'
                             }`}
                           >
@@ -481,7 +1052,6 @@ export function ChatPage() {
               )}
             </div>
           ) : (
-            /* Current Group Members List */
             <ul className="flex-1 divide-y divide-[#DDE4EF] overflow-y-auto px-4 dark:divide-[#24344D]">
               {chatMemberIds.map((memberId) => {
                 const member = state.users.find((u) => u.id === memberId);
@@ -495,10 +1065,7 @@ export function ChatPage() {
                 const isPendingActivation =
                   member.role === 'student' && !isStudentActive(member, state);
                 return (
-                  <li
-                    key={member.id}
-                    className="flex items-center justify-between gap-2 py-3"
-                  >
+                  <li key={member.id} className="flex items-center justify-between gap-2 py-3">
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-[#14233A] dark:text-white">
                         {member.name}
@@ -564,6 +1131,19 @@ export function ChatPage() {
             setRemoveTarget(null);
           }}
           onCancel={() => setRemoveTarget(null)}
+        />
+
+        <ConfirmDialog
+          open={Boolean(deleteTarget)}
+          title="تأكيد حذف الرسالة"
+          message="هل تريد حذف هذه الرسالة من المحادثة؟ لا يمكن التراجع عن الحذف."
+          confirmLabel="حذف الرسالة"
+          variant="danger"
+          onConfirm={() => {
+            if (deleteTarget) deleteChatMessage(deleteTarget);
+            setDeleteTarget(null);
+          }}
+          onCancel={() => setDeleteTarget(null)}
         />
       </div>
     </div>

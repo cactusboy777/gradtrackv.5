@@ -21,6 +21,7 @@ import {
   PlusCircle,
   ShieldCheck,
   Sun,
+  UserCircle,
   UserCog,
   Users,
   X,
@@ -71,6 +72,7 @@ export function getPortalNavItems(
       },
       { path: '/admin/calendar', label: 'التقويم', shortLabel: 'التقويم', icon: CalendarDays },
       { path: '/admin/audit', label: 'سجل التدقيق', shortLabel: 'التدقيق', icon: History },
+      { path: '/admin/profile', label: 'ملفي الشخصي', shortLabel: 'ملفي', icon: UserCircle },
     ];
   }
 
@@ -154,6 +156,13 @@ export function getPortalNavItems(
       icon: MessageSquare,
     });
   }
+
+  items.push({
+    path: `${prefix}/profile`,
+    label: 'ملفي الشخصي',
+    shortLabel: 'ملفي',
+    icon: UserCircle,
+  });
 
   return items;
 }

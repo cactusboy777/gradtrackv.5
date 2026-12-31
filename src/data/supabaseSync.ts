@@ -7,6 +7,9 @@ import {
   assembleAppState,
   mapAuditLogToRow,
   mapChatMessageToRow,
+  mapChatPollToRow,
+  mapChatPollVoteToRow,
+  mapChatReactionToRow,
   mapDataConflictToRow,
   mapFeedbackToRow,
   mapLeaderNoticeToRow,
@@ -14,6 +17,7 @@ import {
   mapMeetingToRow,
   mapMembershipHistoryToRow,
   mapNotificationToRow,
+  mapProfilePrivateToRow,
   mapRegistrationToRow,
   mapRequestToRow,
   mapSubmissionToRow,
@@ -26,7 +30,11 @@ import {
 import type { AppState } from './projectStore';
 
 export const SUBMISSIONS_BUCKET = 'submissions';
+export const AVATARS_BUCKET = 'avatars';
+export const CHAT_ATTACHMENTS_BUCKET = 'chat-attachments';
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_CHAT_FILE_BYTES = 20 * 1024 * 1024; // 20 MB
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const LIVE_SYNC_TABLES = [
   'profiles',
@@ -40,6 +48,10 @@ export const LIVE_SYNC_TABLES = [
   'meetings',
   'feedbacks',
   'chat_messages',
+  'chat_message_reactions',
+  'chat_polls',
+  'chat_poll_votes',
+  'profile_private',
   'requests',
   'registrations',
   'registration_approvals',
@@ -83,6 +95,10 @@ export async function fetchRawTableData(): Promise<RawTableData> {
     meetings,
     feedbacks,
     chatMessages,
+    chatReactions,
+    chatPolls,
+    chatPollVotes,
+    profilePrivate,
     requests,
     registrations,
     registrationApprovals,
@@ -103,6 +119,10 @@ export async function fetchRawTableData(): Promise<RawTableData> {
     fetchAllRows('meetings', { column: 'seq', ascending: false }),
     fetchAllRows('feedbacks', { column: 'seq', ascending: false }),
     fetchAllRows('chat_messages', { column: 'seq', ascending: true }),
+    fetchAllRows('chat_message_reactions', { column: 'created_at', ascending: true }),
+    fetchAllRows('chat_polls', { column: 'created_at', ascending: true }),
+    fetchAllRows('chat_poll_votes', { column: 'created_at', ascending: true }),
+    fetchAllRows('profile_private', { column: 'user_id', ascending: true }),
     fetchAllRows('requests', { column: 'seq', ascending: false }),
     fetchAllRows('registrations', { column: 'seq', ascending: false }),
     fetchAllRows('registration_approvals', { column: 'created_at', ascending: false }),
@@ -125,6 +145,10 @@ export async function fetchRawTableData(): Promise<RawTableData> {
     meetings,
     feedbacks,
     chatMessages,
+    chatReactions,
+    chatPolls,
+    chatPollVotes,
+    profilePrivate,
     requests,
     registrations,
     registrationApprovals,
@@ -306,6 +330,26 @@ export async function applyAppStateDiffToSupabase(
   await persistEntityCollection('meetings', diff.meetings, mapMeetingToRow);
   await persistEntityCollection('feedbacks', diff.feedbacks, mapFeedbackToRow);
   await persistEntityCollection('chat_messages', diff.chatMessages, mapChatMessageToRow);
+  await persistEntityCollection('chat_message_reactions', diff.chatReactions, mapChatReactionToRow);
+  await persistEntityCollection('chat_polls', diff.chatPolls, mapChatPollToRow);
+  await persistEntityCollection('chat_poll_votes', diff.chatPollVotes, mapChatPollVoteToRow);
+  await bestEffort('profile_private', async () => {
+    const insertIds = new Set((diff.profilePrivate.inserts ?? []).map((x) => x.userId));
+    const insertRows: DbRow[] = [];
+    const updateRows: DbRow[] = [];
+    for (const item of diff.profilePrivate.upserts) {
+      const row = mapProfilePrivateToRow(item);
+      if (insertIds.has(item.userId)) insertRows.push(row);
+      else updateRows.push(row);
+    }
+    if (insertRows.length > 0) await upsertRows('profile_private', insertRows, 'user_id');
+    if (updateRows.length > 0) await updateRowsById('profile_private', updateRows, 'user_id');
+    for (const part of chunk(diff.profilePrivate.deletes, 150)) {
+      if (part.length === 0) continue;
+      const { error } = await supabase.from('profile_private').delete().in('user_id', part);
+      if (error) throw new Error(`حذف بيانات الاتصال فشل: ${error.message}`);
+    }
+  });
   await persistEntityCollection('requests', diff.requests, (req) => {
     const row = mapRequestToRow(req);
     if (!isAdmin && row.request_type === 'registration' && req.status !== 'pending') {
@@ -391,6 +435,83 @@ export async function getSubmissionSignedUrl(filePath: string): Promise<string> 
     .createSignedUrl(filePath, 120);
   if (error || !data?.signedUrl) {
     throw new Error(error?.message || 'تعذر إنشاء رابط تحميل الملف.');
+  }
+  return data.signedUrl;
+}
+
+function randomFileToken(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function safeExt(fileName: string): string {
+  const raw = fileName.includes('.') ? fileName.split('.').pop() ?? '' : '';
+  return raw.replace(/[^a-zA-Z0-9]/g, '').slice(0, 10).toLowerCase() || 'bin';
+}
+
+export function buildChatAttachmentPath(teamId: string, fileName: string): string {
+  return `teams/${teamId}/${randomFileToken()}.${safeExt(fileName)}`;
+}
+
+export function buildProfileAvatarPath(userId: string, fileName: string): string {
+  return `profiles/${userId}/${randomFileToken()}.${safeExt(fileName)}`;
+}
+
+export function buildTeamChatImagePath(teamId: string, fileName: string): string {
+  return `teams/${teamId}/${randomFileToken()}.${safeExt(fileName)}`;
+}
+
+export async function uploadChatAttachment(teamId: string, file: File): Promise<string> {
+  if (file.size > MAX_CHAT_FILE_BYTES) {
+    throw new Error('حجم الملف كبير جداً. الحد الأقصى 20 ميجابايت.');
+  }
+  const path = buildChatAttachmentPath(teamId, file.name);
+  const { error } = await supabase.storage.from(CHAT_ATTACHMENTS_BUCKET).upload(path, file, {
+    contentType: file.type || 'application/octet-stream',
+    upsert: false,
+    cacheControl: '3600',
+  });
+  if (error) throw new Error(`فشل رفع المرفق: ${error.message}`);
+  return path;
+}
+
+export async function uploadProfileAvatar(userId: string, file: File): Promise<string> {
+  if (file.size > MAX_AVATAR_BYTES) {
+    throw new Error('حجم الصورة كبير جداً. الحد الأقصى 5 ميجابايت.');
+  }
+  const path = buildProfileAvatarPath(userId, file.name);
+  const { error } = await supabase.storage.from(AVATARS_BUCKET).upload(path, file, {
+    contentType: file.type || 'image/jpeg',
+    upsert: false,
+    cacheControl: '3600',
+  });
+  if (error) throw new Error(`فشل رفع الصورة: ${error.message}`);
+  return path;
+}
+
+export async function uploadTeamChatImage(teamId: string, file: File): Promise<string> {
+  if (file.size > MAX_AVATAR_BYTES) {
+    throw new Error('حجم الصورة كبير جداً. الحد الأقصى 5 ميجابايت.');
+  }
+  const path = buildTeamChatImagePath(teamId, file.name);
+  const { error } = await supabase.storage.from(AVATARS_BUCKET).upload(path, file, {
+    contentType: file.type || 'image/jpeg',
+    upsert: false,
+    cacheControl: '3600',
+  });
+  if (error) throw new Error(`فشل رفع صورة الجروب: ${error.message}`);
+  return path;
+}
+
+export async function getPrivateFileSignedUrl(
+  bucket: string,
+  filePath: string,
+  expiresIn = 3600
+): Promise<string> {
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(filePath, expiresIn);
+  if (error || !data?.signedUrl) {
+    throw new Error(error?.message || 'تعذر فتح الملف.');
   }
   return data.signedUrl;
 }

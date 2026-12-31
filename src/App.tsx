@@ -15,6 +15,7 @@ import { ChatPage } from './pages/ChatPage';
 import { RequestsPage } from './pages/RequestsPage';
 import { RegistrationPage } from './pages/RegistrationPage';
 import { CalendarPage } from './pages/CalendarPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { AdminAccountsPage } from './pages/admin/AdminAccountsPage';
 import { AdminPermissionsPage } from './pages/admin/AdminPermissionsPage';
@@ -38,6 +39,7 @@ const ADMIN_ROUTES = [
   '/admin/registrations',
   '/admin/calendar',
   '/admin/audit',
+  '/admin/profile',
 ];
 
 function isStudentPath(cleanPath: string): boolean {
@@ -73,6 +75,7 @@ function isRouteAllowed(
   if (cleanPath === `${prefix}/meetings`) return true;
   if (cleanPath === `${prefix}/calendar`) return true;
   if (cleanPath === `${prefix}/chat`) return check('chat.use');
+  if (cleanPath === `${prefix}/profile`) return true;
 
   return false;
 }
@@ -198,6 +201,7 @@ function AppRoutes() {
     else if (cleanPath === '/admin/registrations') content = <AdminRegistrationsPage />;
     else if (cleanPath === '/admin/calendar') content = <CalendarPage />;
     else if (cleanPath === '/admin/audit') content = <AdminAuditPage />;
+    else if (cleanPath === '/admin/profile') content = <ProfilePage />;
   } else {
     const prefix = getPortalHomePath(effectiveUser.role);
     if (cleanPath === prefix) content = <HomePage />;
@@ -210,6 +214,7 @@ function AppRoutes() {
     else if (cleanPath === `${prefix}/meetings`) content = <MeetingsPage />;
     else if (cleanPath === `${prefix}/calendar`) content = <CalendarPage />;
     else if (cleanPath === `${prefix}/chat`) content = <ChatPage />;
+    else if (cleanPath === `${prefix}/profile`) content = <ProfilePage />;
   }
 
   return <PortalLayout>{content}</PortalLayout>;

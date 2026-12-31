@@ -276,6 +276,8 @@ export interface User {
   status: AccountStatus;
   department: string;
   permissionOverrides?: Partial<Record<PermissionKey, boolean>>;
+  avatarPath?: string;
+  bio?: string;
 }
 
 export interface Team {
@@ -286,6 +288,7 @@ export interface Team {
   secondDoctorId?: string | null;
   leaderId: string | null;
   chatMemberIds: string[];
+  chatImagePath?: string;
 }
 
 export interface TaskItem {
@@ -361,6 +364,8 @@ export interface FeedbackItem {
   resolved: boolean;
 }
 
+export type ChatMessageType = 'text' | 'file' | 'audio' | 'poll';
+
 export interface ChatMessage {
   id: string;
   teamId: string;
@@ -369,6 +374,50 @@ export interface ChatMessage {
   senderRole: UserRole;
   text: string;
   timestamp: string;
+  messageType?: ChatMessageType;
+  attachmentPath?: string;
+  attachmentName?: string;
+  attachmentMime?: string;
+  attachmentSize?: number;
+  audioDurationSec?: number;
+}
+
+export interface ChatReaction {
+  id: string;
+  messageId: string;
+  userId: string;
+  emoji: string;
+  createdAt: string;
+}
+
+export interface ChatPollOption {
+  id: string;
+  text: string;
+}
+
+export interface ChatPoll {
+  id: string;
+  messageId: string;
+  teamId: string;
+  question: string;
+  options: ChatPollOption[];
+  isMultiple: boolean;
+  isClosed: boolean;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface ChatPollVote {
+  id: string;
+  pollId: string;
+  optionId: string;
+  userId: string;
+  createdAt: string;
+}
+
+export interface ProfilePrivate {
+  userId: string;
+  phone: string;
 }
 
 export type RequestType = 'registration' | 'leave_request';
@@ -481,6 +530,10 @@ export interface AppState {
   meetings: MeetingItem[];
   feedbacks: FeedbackItem[];
   chatMessages: ChatMessage[];
+  chatReactions: ChatReaction[];
+  chatPolls: ChatPoll[];
+  chatPollVotes: ChatPollVote[];
+  profilePrivate: ProfilePrivate[];
   requests: ProjectRequest[];
   registrations: ProjectRegistration[];
   registrationApprovals: RegistrationApproval[];
@@ -653,6 +706,7 @@ export function canStudentAccessRoute(
   if (cleanPath === '/student/feedback') return check('feedback.view');
   if (cleanPath === '/student/meetings') return true;
   if (cleanPath === '/student/chat') return check('chat.use');
+  if (cleanPath === '/student/profile') return true;
   return false;
 }
 
@@ -1509,6 +1563,10 @@ export function createSeedState(): AppState {
     meetings,
     feedbacks,
     chatMessages,
+    chatReactions: [],
+    chatPolls: [],
+    chatPollVotes: [],
+    profilePrivate: [],
     requests,
     registrations: [],
     registrationApprovals: [],
@@ -1527,6 +1585,10 @@ export function normalizeAppStateArrays(raw: AppState): AppState {
     registrations: Array.isArray(raw.registrations) ? raw.registrations : [],
     registrationApprovals: Array.isArray(raw.registrationApprovals) ? raw.registrationApprovals : [],
     userNotifications: Array.isArray(raw.userNotifications) ? raw.userNotifications : [],
+    chatReactions: Array.isArray(raw.chatReactions) ? raw.chatReactions : [],
+    chatPolls: Array.isArray(raw.chatPolls) ? raw.chatPolls : [],
+    chatPollVotes: Array.isArray(raw.chatPollVotes) ? raw.chatPollVotes : [],
+    profilePrivate: Array.isArray(raw.profilePrivate) ? raw.profilePrivate : [],
     loginNotices: Array.isArray(raw.loginNotices) ? raw.loginNotices : [],
     reservations: Array.isArray(raw.reservations) ? raw.reservations : [],
     membershipHistory: Array.isArray(raw.membershipHistory) ? raw.membershipHistory : [],
@@ -1745,6 +1807,10 @@ export function createEmptyAppState(): AppState {
     meetings: [],
     feedbacks: [],
     chatMessages: [],
+    chatReactions: [],
+    chatPolls: [],
+    chatPollVotes: [],
+    profilePrivate: [],
     requests: [],
     registrations: [],
     registrationApprovals: [],
@@ -2442,52 +2508,86 @@ export function toggleFeedbackResolvedAction(
   };
 }
 
-export function sendChatMessageAction(
+function chatAccessError(
   state: AppState,
   actor: User,
-  rawText: string,
-  teamIdOverride?: string
-): ActionResult {
+  teamId: string | null | undefined
+): string | null {
   if (isInactiveStudent(actor, state)) {
-    return { ok: false, error: 'لا يمكن إرسال رسائل قبل اعتماد استمارة تسجيل المشروع من الدكتور.', state };
+    return 'لا يمكن إرسال رسائل قبل اعتماد استمارة تسجيل المشروع من الدكتور.';
   }
   if (!can(actor, 'chat.use', state.rolePermissions)) {
-    return { ok: false, error: 'ليست لديك صلاحية استخدام المحادثة الجماعية.', state };
+    return 'ليست لديك صلاحية استخدام المحادثة الجماعية.';
   }
-  const teamId = resolveTeamId(state, actor, teamIdOverride);
-  if (isOutsideDoctorScope(state, actor, teamId)) {
-    return { ok: false, error: 'لا يمكنك المشاركة في محادثة مشروع لا تشرف عليه.', state };
+  if (!teamId || isOutsideDoctorScope(state, actor, teamId)) {
+    return 'لا يمكنك المشاركة في محادثة مشروع لا تشرف عليه.';
   }
   const team = getTeamById(state, teamId);
   if (
     !team ||
-    (!team.chatMemberIds.includes(actor.id) && !isProjectDoctor(state, actor, teamId))
+    (!team.chatMemberIds.includes(actor.id) &&
+      !isProjectDoctor(state, actor, teamId) &&
+      actor.role !== 'admin')
   ) {
-    return { ok: false, error: 'لست عضواً في هذه المجموعة.', state };
+    return 'لست عضواً في هذه المجموعة.';
   }
-  const text = rawText.trim();
-  if (!text) {
-    return { ok: false, error: 'لا يمكن إرسال رسالة فارغة.', state };
-  }
+  return null;
+}
 
+function chatTimestamp(): string {
   const now = new Date();
   const hours24 = now.getHours();
   const minutes = String(now.getMinutes()).padStart(2, '0');
   const period = hours24 >= 12 ? 'م' : 'ص';
   const hours12 = hours24 % 12 || 12;
-  const timestamp = `${hours12}:${minutes} ${period}`;
+  return `${hours12}:${minutes} ${period}`;
+}
+
+function chatUid(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export const CHAT_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉'] as const;
+
+export function sendChatMessageAction(
+  state: AppState,
+  actor: User,
+  rawText: string,
+  teamIdOverride?: string,
+  extra?: Partial<Pick<ChatMessage, 'messageType' | 'attachmentPath' | 'attachmentName' | 'attachmentMime' | 'attachmentSize' | 'audioDurationSec'>>
+): ActionResult {
+  const teamId = resolveTeamId(state, actor, teamIdOverride);
+  const accessError = chatAccessError(state, actor, teamId);
+  if (accessError) return { ok: false, error: accessError, state };
+  const text = rawText.trim();
+  const type = extra?.messageType ?? 'text';
+  if (!text && (type === 'text' || type === 'poll')) {
+    return { ok: false, error: 'لا يمكن إرسال رسالة فارغة.', state };
+  }
+  if (type === 'file' && !extra?.attachmentPath) {
+    return { ok: false, error: 'تعذر إرفاق الملف.', state };
+  }
+  if (type === 'audio' && !extra?.attachmentPath) {
+    return { ok: false, error: 'تعذر إرسال التسجيل الصوتي.', state };
+  }
 
   const roleSuffix =
     actor.role === 'doctor' ? ' (المشرف)' : actor.role === 'leader' ? ' (قائد الفريق)' : '';
 
   const newMessage: ChatMessage = {
-    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: chatUid('msg'),
     teamId,
     senderId: actor.id,
     senderName: `${actor.name}${roleSuffix}`,
     senderRole: actor.role,
     text,
-    timestamp,
+    timestamp: chatTimestamp(),
+    ...(type !== 'text' ? { messageType: type } : {}),
+    ...(extra?.attachmentPath ? { attachmentPath: extra.attachmentPath } : {}),
+    ...(extra?.attachmentName ? { attachmentName: extra.attachmentName } : {}),
+    ...(extra?.attachmentMime ? { attachmentMime: extra.attachmentMime } : {}),
+    ...(extra?.attachmentSize != null ? { attachmentSize: extra.attachmentSize } : {}),
+    ...(extra?.audioDurationSec != null ? { audioDurationSec: extra.audioDurationSec } : {}),
   };
 
   return {
@@ -2497,6 +2597,273 @@ export function sendChatMessageAction(
       chatMessages: [...state.chatMessages, newMessage],
     },
   };
+}
+
+export function canDeleteChatMessage(state: AppState, actor: User | null, msg: ChatMessage): boolean {
+  if (!actor) return false;
+  if (actor.role === 'admin' || msg.senderId === actor.id) return true;
+  return isProjectDoctor(state, actor, msg.teamId);
+}
+
+export function deleteChatMessageAction(
+  state: AppState,
+  actor: User,
+  messageId: string
+): ActionResult {
+  const msg = state.chatMessages.find((m) => m.id === messageId);
+  if (!msg) return { ok: false, error: 'الرسالة غير موجودة.', state };
+  const accessError = chatAccessError(state, actor, msg.teamId);
+  if (accessError) return { ok: false, error: accessError, state };
+  if (!canDeleteChatMessage(state, actor, msg)) {
+    return { ok: false, error: 'يمكنك حذف رسائلك فقط، أو رسائل فريقك إذا كنت دكتور المشروع أو الأدمن.', state };
+  }
+  const pollIds = new Set(
+    (state.chatPolls ?? []).filter((p) => p.messageId === messageId).map((p) => p.id)
+  );
+  return {
+    ok: true,
+    state: {
+      ...state,
+      chatMessages: state.chatMessages.filter((m) => m.id !== messageId),
+      chatReactions: (state.chatReactions ?? []).filter((r) => r.messageId !== messageId),
+      chatPolls: (state.chatPolls ?? []).filter((p) => p.messageId !== messageId),
+      chatPollVotes: (state.chatPollVotes ?? []).filter((v) => !pollIds.has(v.pollId)),
+    },
+  };
+}
+
+export function toggleChatReactionAction(
+  state: AppState,
+  actor: User,
+  messageId: string,
+  emoji: string
+): ActionResult {
+  const msg = state.chatMessages.find((m) => m.id === messageId);
+  if (!msg) return { ok: false, error: 'الرسالة غير موجودة.', state };
+  const accessError = chatAccessError(state, actor, msg.teamId);
+  if (accessError) return { ok: false, error: accessError, state };
+  if (!(CHAT_REACTION_EMOJIS as readonly string[]).includes(emoji)) {
+    return { ok: false, error: 'رمز التفاعل غير مدعوم.', state };
+  }
+  const existing = (state.chatReactions ?? []).find(
+    (r) => r.messageId === messageId && r.userId === actor.id && r.emoji === emoji
+  );
+  const reactions = existing
+    ? (state.chatReactions ?? []).filter((r) => r.id !== existing.id)
+    : [
+        ...(state.chatReactions ?? []),
+        {
+          id: chatUid('react'),
+          messageId,
+          userId: actor.id,
+          emoji,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+  return { ok: true, state: { ...state, chatReactions: reactions } };
+}
+
+export function createChatPollAction(
+  state: AppState,
+  actor: User,
+  rawQuestion: string,
+  rawOptions: string[],
+  isMultiple: boolean,
+  teamIdOverride?: string
+): ActionResult {
+  const teamId = resolveTeamId(state, actor, teamIdOverride);
+  const accessError = chatAccessError(state, actor, teamId);
+  if (accessError) return { ok: false, error: accessError, state };
+  const question = rawQuestion.trim();
+  const options = rawOptions.map((o) => o.trim()).filter(Boolean);
+  if (!question) return { ok: false, error: 'اكتب سؤال الاستطلاع أولاً.', state };
+  if (options.length < 2 || options.length > 6) {
+    return { ok: false, error: 'الاستطلاع يحتاج من 2 إلى 6 خيارات.', state };
+  }
+  const pollId = chatUid('poll');
+  const messageId = chatUid('msg');
+  const createdAt = new Date().toISOString();
+  const roleSuffix =
+    actor.role === 'doctor' ? ' (المشرف)' : actor.role === 'leader' ? ' (قائد الفريق)' : '';
+  const poll: ChatPoll = {
+    id: pollId,
+    messageId,
+    teamId,
+    question,
+    options: options.map((text, i) => ({ id: `opt-${i + 1}`, text })),
+    isMultiple,
+    isClosed: false,
+    createdBy: actor.id,
+    createdAt,
+  };
+  const msg: ChatMessage = {
+    id: messageId,
+    teamId,
+    senderId: actor.id,
+    senderName: `${actor.name}${roleSuffix}`,
+    senderRole: actor.role,
+    text: question,
+    timestamp: chatTimestamp(),
+    messageType: 'poll',
+  };
+  return {
+    ok: true,
+    state: {
+      ...state,
+      chatMessages: [...state.chatMessages, msg],
+      chatPolls: [...(state.chatPolls ?? []), poll],
+    },
+  };
+}
+
+export function voteChatPollAction(
+  state: AppState,
+  actor: User,
+  pollId: string,
+  optionId: string
+): ActionResult {
+  const poll = (state.chatPolls ?? []).find((p) => p.id === pollId);
+  if (!poll) return { ok: false, error: 'الاستطلاع غير موجود.', state };
+  const accessError = chatAccessError(state, actor, poll.teamId);
+  if (accessError) return { ok: false, error: accessError, state };
+  if (poll.isClosed) return { ok: false, error: 'هذا الاستطلاع مغلق.', state };
+  if (!poll.options.some((o) => o.id === optionId)) {
+    return { ok: false, error: 'الخيار غير موجود.', state };
+  }
+  const myVotes = (state.chatPollVotes ?? []).filter(
+    (v) => v.pollId === pollId && v.userId === actor.id
+  );
+  const already = myVotes.some((v) => v.optionId === optionId);
+  let votes = state.chatPollVotes ?? [];
+  if (!poll.isMultiple) {
+    votes = votes.filter((v) => !(v.pollId === pollId && v.userId === actor.id));
+    if (!already) {
+      votes = [
+        ...votes,
+        {
+          id: chatUid('vote'),
+          pollId,
+          optionId,
+          userId: actor.id,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+    }
+  } else if (already) {
+    votes = votes.filter((v) => !(v.pollId === pollId && v.userId === actor.id && v.optionId === optionId));
+  } else {
+    votes = [
+      ...votes,
+      {
+        id: chatUid('vote'),
+        pollId,
+        optionId,
+        userId: actor.id,
+        createdAt: new Date().toISOString(),
+      },
+    ];
+  }
+  return { ok: true, state: { ...state, chatPollVotes: votes } };
+}
+
+export function closeChatPollAction(
+  state: AppState,
+  actor: User,
+  pollId: string
+): ActionResult {
+  const poll = (state.chatPolls ?? []).find((p) => p.id === pollId);
+  if (!poll) return { ok: false, error: 'الاستطلاع غير موجود.', state };
+  const accessError = chatAccessError(state, actor, poll.teamId);
+  if (accessError) return { ok: false, error: accessError, state };
+  const team = getTeamById(state, poll.teamId);
+  const canClose =
+    actor.role === 'admin' ||
+    poll.createdBy === actor.id ||
+    isProjectDoctor(state, actor, poll.teamId) ||
+    team?.leaderId === actor.id;
+  if (!canClose) {
+    return { ok: false, error: 'فقط من أنشأ الاستطلاع أو قائد الفريق أو الدكتور المشرف يمكنه إغلاقه.', state };
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      chatPolls: (state.chatPolls ?? []).map((p) => (p.id === pollId ? { ...p, isClosed: true } : p)),
+    },
+  };
+}
+
+export function canManageTeamChatImage(
+  state: AppState,
+  actor: User | null,
+  teamId: string
+): boolean {
+  if (!actor) return false;
+  if (actor.role === 'admin') return true;
+  const team = getTeamById(state, teamId);
+  if (!team) return false;
+  return team.leaderId === actor.id || isProjectDoctor(state, actor, teamId);
+}
+
+export function updateTeamChatImageAction(
+  state: AppState,
+  actor: User,
+  teamId: string,
+  imagePath: string | null
+): ActionResult {
+  const team = getTeamById(state, teamId);
+  if (!team) return { ok: false, error: 'الفريق غير موجود.', state };
+  if (!canManageTeamChatImage(state, actor, teamId)) {
+    return { ok: false, error: 'فقط قائد الفريق أو الدكتور المشرف أو الأدمن يمكنه تغيير صورة الجروب.', state };
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      teams: state.teams.map((t) =>
+        t.id === teamId ? { ...t, chatImagePath: imagePath ?? undefined } : t
+      ),
+    },
+  };
+}
+
+export function updateProfileSelfAction(
+  state: AppState,
+  actor: User,
+  fields: { avatarPath?: string | null; bio?: string | null }
+): ActionResult {
+  const avatarPath = fields.avatarPath === undefined ? actor.avatarPath : fields.avatarPath || undefined;
+  const bio = fields.bio === undefined ? actor.bio : fields.bio?.trim().slice(0, 300) || undefined;
+  return {
+    ok: true,
+    state: {
+      ...state,
+      users: state.users.map((u) =>
+        u.id === actor.id
+          ? { ...u, avatarPath, bio }
+          : u
+      ),
+    },
+  };
+}
+
+export function updateProfilePhoneAction(
+  state: AppState,
+  actor: User,
+  rawPhone: string
+): ActionResult {
+  const phone = normalizeDigits(rawPhone).replace(/[^\d+\s-]/g, '').trim().slice(0, 25);
+  if (phone && phone.length < 8) {
+    return { ok: false, error: 'اكتب رقم موبايل صحيح أو اتركه فارغاً.', state };
+  }
+  const existing = (state.profilePrivate ?? []).find((p) => p.userId === actor.id);
+  const list = state.profilePrivate ?? [];
+  const next = phone
+    ? existing
+      ? list.map((p) => (p.userId === actor.id ? { ...p, phone } : p))
+      : [...list, { userId: actor.id, phone }]
+    : list.filter((p) => p.userId !== actor.id);
+  return { ok: true, state: { ...state, profilePrivate: next } };
 }
 
 export function isStudentReservationActive(
@@ -5172,3 +5539,7 @@ export function resetDemoDataAction(): AppState {
   savePersistedState(fresh);
   return fresh;
 }
+
+
+
+

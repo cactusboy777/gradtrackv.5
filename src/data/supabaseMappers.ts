@@ -3,6 +3,10 @@ import {
   ApprovalSlot,
   AuditLogEntry,
   ChatMessage,
+  ChatPoll,
+  ChatPollOption,
+  ChatPollVote,
+  ChatReaction,
   DataConflictRecord,
   FeedbackItem,
   LeaderNotice,
@@ -10,6 +14,7 @@ import {
   MeetingItem,
   MembershipHistoryEntry,
   PermissionKey,
+  ProfilePrivate,
   ProjectRegistration,
   ProjectRequest,
   RegistrationApproval,
@@ -113,6 +118,8 @@ export function mapProfileToUser(row: DbRow): User {
     status: str(row.status, 'active') === 'disabled' ? 'disabled' : 'active',
     department: str(row.department, 'نظم المعلومات الإدارية'),
     ...(hasOverrides ? { permissionOverrides: { ...rawOverrides } } : {}),
+    ...(row.avatar_path ? { avatarPath: str(row.avatar_path) } : {}),
+    ...(row.bio ? { bio: str(row.bio) } : {}),
   };
 }
 
@@ -127,6 +134,8 @@ export function mapUserToProfileRow(user: User): DbRow {
     status: user.status,
     department: user.department || 'نظم المعلومات الإدارية',
     permission_overrides: user.permissionOverrides ?? {},
+    avatar_path: dbOpt(user.avatarPath),
+    bio: dbOpt(user.bio),
   };
 }
 
@@ -142,6 +151,7 @@ export function mapTeamToRow(team: Team): DbRow {
     doctor_id: uuidOrNull(team.doctorId),
     second_doctor_id: uuidOrNull(team.secondDoctorId),
     leader_id: uuidOrNull(team.leaderId),
+    chat_image_path: dbOpt(team.chatImagePath),
   };
 }
 
@@ -154,6 +164,7 @@ export function mapRowToTeam(row: DbRow, chatMemberIds: string[]): Team {
     ...withOpt('secondDoctorId', row.second_doctor_id == null ? undefined : str(row.second_doctor_id)),
     leaderId: row.leader_id ? str(row.leader_id) : null,
     chatMemberIds,
+    ...(row.chat_image_path ? { chatImagePath: str(row.chat_image_path) } : {}),
   };
 }
 
@@ -285,10 +296,18 @@ export const mapChatMessageToRow = (m: ChatMessage): DbRow => ({
   sender_role: m.senderRole,
   text: m.text,
   timestamp: m.timestamp,
+  message_type: m.messageType ?? 'text',
+  attachment_path: dbOpt(m.attachmentPath),
+  attachment_name: dbOpt(m.attachmentName),
+  attachment_mime: dbOpt(m.attachmentMime),
+  attachment_size: m.attachmentSize ?? null,
+  audio_duration_sec: m.audioDurationSec ?? null,
 });
 
 export const mapRowToChatMessage = (r: DbRow): ChatMessage => {
   const sr = str(r.sender_role, 'student');
+  const mt = str(r.message_type, 'text');
+  const messageType = (mt === 'file' || mt === 'audio' || mt === 'poll' ? mt : 'text') as ChatMessage['messageType'];
   return {
     id: str(r.id),
     teamId: str(r.team_id),
@@ -297,8 +316,76 @@ export const mapRowToChatMessage = (r: DbRow): ChatMessage => {
     senderRole: (sr === 'leader' || sr === 'doctor' || sr === 'admin' ? sr : 'student') as UserRole,
     text: str(r.text),
     timestamp: str(r.timestamp),
+    ...(messageType && messageType !== 'text' ? { messageType } : {}),
+    ...(r.attachment_path ? { attachmentPath: str(r.attachment_path) } : {}),
+    ...(r.attachment_name ? { attachmentName: str(r.attachment_name) } : {}),
+    ...(r.attachment_mime ? { attachmentMime: str(r.attachment_mime) } : {}),
+    ...(r.attachment_size != null ? { attachmentSize: Number(r.attachment_size) } : {}),
+    ...(r.audio_duration_sec != null ? { audioDurationSec: Number(r.audio_duration_sec) } : {}),
   };
 };
+
+export const mapChatReactionToRow = (x: ChatReaction): DbRow => ({
+  id: x.id,
+  message_id: x.messageId,
+  user_id: x.userId,
+  emoji: x.emoji,
+  created_at: x.createdAt,
+});
+export const mapRowToChatReaction = (r: DbRow): ChatReaction => ({
+  id: str(r.id),
+  messageId: str(r.message_id),
+  userId: str(r.user_id),
+  emoji: str(r.emoji),
+  createdAt: str(r.created_at),
+});
+
+export const mapChatPollToRow = (p: ChatPoll): DbRow => ({
+  id: p.id,
+  message_id: p.messageId,
+  team_id: p.teamId,
+  question: p.question,
+  options: p.options,
+  is_multiple: Boolean(p.isMultiple),
+  is_closed: Boolean(p.isClosed),
+  created_by: uuidOrNull(p.createdBy),
+  created_at: p.createdAt,
+});
+export const mapRowToChatPoll = (r: DbRow): ChatPoll => ({
+  id: str(r.id),
+  messageId: str(r.message_id),
+  teamId: str(r.team_id),
+  question: str(r.question),
+  options: Array.isArray(r.options) ? (r.options as ChatPollOption[]) : [],
+  isMultiple: Boolean(r.is_multiple),
+  isClosed: Boolean(r.is_closed),
+  createdBy: str(r.created_by),
+  createdAt: str(r.created_at),
+});
+
+export const mapChatPollVoteToRow = (v: ChatPollVote): DbRow => ({
+  id: v.id,
+  poll_id: v.pollId,
+  option_id: v.optionId,
+  user_id: v.userId,
+  created_at: v.createdAt,
+});
+export const mapRowToChatPollVote = (r: DbRow): ChatPollVote => ({
+  id: str(r.id),
+  pollId: str(r.poll_id),
+  optionId: str(r.option_id),
+  userId: str(r.user_id),
+  createdAt: str(r.created_at),
+});
+
+export const mapProfilePrivateToRow = (p: ProfilePrivate): DbRow => ({
+  user_id: p.userId,
+  phone: dbOpt(p.phone),
+});
+export const mapRowToProfilePrivate = (r: DbRow): ProfilePrivate => ({
+  userId: str(r.user_id),
+  phone: str(r.phone),
+});
 
 export const mapRequestToRow = (q: ProjectRequest): DbRow => ({
   id: q.id,
@@ -555,6 +642,10 @@ export interface RawTableData {
   meetings: DbRow[];
   feedbacks: DbRow[];
   chatMessages: DbRow[];
+  chatReactions?: DbRow[];
+  chatPolls?: DbRow[];
+  chatPollVotes?: DbRow[];
+  profilePrivate?: DbRow[];
   requests: DbRow[];
   registrations: DbRow[];
   registrationApprovals?: DbRow[];
@@ -607,6 +698,10 @@ export function assembleAppState(data: RawTableData, currentUserId: string | nul
     meetings: data.meetings.map(mapRowToMeeting),
     feedbacks: data.feedbacks.map(mapRowToFeedback),
     chatMessages: data.chatMessages.map(mapRowToChatMessage),
+    chatReactions: (data.chatReactions ?? []).map(mapRowToChatReaction),
+    chatPolls: (data.chatPolls ?? []).map(mapRowToChatPoll),
+    chatPollVotes: (data.chatPollVotes ?? []).map(mapRowToChatPollVote),
+    profilePrivate: (data.profilePrivate ?? []).map(mapRowToProfilePrivate),
     requests: data.requests.map(mapRowToRequest),
     registrations,
     registrationApprovals: (data.registrationApprovals ?? []).map(mapRowToApproval),
@@ -654,6 +749,10 @@ export interface AppStateDiff {
   meetings: EntityDiff<MeetingItem>;
   feedbacks: EntityDiff<FeedbackItem>;
   chatMessages: EntityDiff<ChatMessage>;
+  chatReactions: EntityDiff<ChatReaction>;
+  chatPolls: EntityDiff<ChatPoll>;
+  chatPollVotes: EntityDiff<ChatPollVote>;
+  profilePrivate: EntityDiff<ProfilePrivate>;
   requests: EntityDiff<ProjectRequest>;
   registrations: EntityDiff<ProjectRegistration>;
   registrationApprovals: EntityDiff<RegistrationApproval>;
@@ -662,6 +761,32 @@ export interface AppStateDiff {
   dataConflicts: EntityDiff<DataConflictRecord>;
   leaderNotices: EntityDiff<LeaderNotice>;
   auditLogs: EntityDiff<AuditLogEntry>;
+}
+
+function diffByKey<T>(
+  prev: T[],
+  next: T[],
+  keyOf: (item: T) => string,
+  toComparable: (item: T) => unknown = (x) => x
+): EntityDiff<T> {
+  const prevMap = new Map(prev.map((item) => [keyOf(item), item]));
+  const nextKeys = new Set(next.map(keyOf));
+  const upserts: T[] = [];
+  const inserts: T[] = [];
+  for (const item of next) {
+    const before = prevMap.get(keyOf(item));
+    if (!before) {
+      inserts.push(item);
+      upserts.push(item);
+    } else if (stableStringify(toComparable(before)) !== stableStringify(toComparable(item))) {
+      upserts.push(item);
+    }
+  }
+  const deletes: string[] = [];
+  for (const item of prev) {
+    if (!nextKeys.has(keyOf(item))) deletes.push(keyOf(item));
+  }
+  return { upserts, inserts, deletes };
 }
 
 function diffById<T extends { id: string }>(
@@ -756,6 +881,10 @@ export function computeAppStateDiff(prev: AppState, next: AppState): AppStateDif
     meetings: diffById(prev.meetings, next.meetings),
     feedbacks: diffById(prev.feedbacks, next.feedbacks),
     chatMessages: diffById(prev.chatMessages, next.chatMessages),
+    chatReactions: diffById(prev.chatReactions ?? [], next.chatReactions ?? []),
+    chatPolls: diffById(prev.chatPolls ?? [], next.chatPolls ?? []),
+    chatPollVotes: diffById(prev.chatPollVotes ?? [], next.chatPollVotes ?? []),
+    profilePrivate: diffByKey(prev.profilePrivate ?? [], next.profilePrivate ?? [], (x) => x.userId),
     requests: diffById(prev.requests, next.requests),
     registrations: diffById(prev.registrations, next.registrations),
     registrationApprovals: diffById(prev.registrationApprovals ?? [], next.registrationApprovals ?? []),
@@ -789,6 +918,14 @@ export function isAppStateDiffEmpty(d: AppStateDiff): boolean {
     d.feedbacks.deletes.length === 0 &&
     d.chatMessages.upserts.length === 0 &&
     d.chatMessages.deletes.length === 0 &&
+    d.chatReactions.upserts.length === 0 &&
+    d.chatReactions.deletes.length === 0 &&
+    d.chatPolls.upserts.length === 0 &&
+    d.chatPolls.deletes.length === 0 &&
+    d.chatPollVotes.upserts.length === 0 &&
+    d.chatPollVotes.deletes.length === 0 &&
+    d.profilePrivate.upserts.length === 0 &&
+    d.profilePrivate.deletes.length === 0 &&
     d.requests.upserts.length === 0 &&
     d.requests.deletes.length === 0 &&
     d.registrations.upserts.length === 0 &&
@@ -807,3 +944,7 @@ export function isAppStateDiffEmpty(d: AppStateDiff): boolean {
     d.auditLogs.deletes.length === 0
   );
 }
+
+
+
+

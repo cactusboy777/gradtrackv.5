@@ -14,6 +14,7 @@ import { ChatPage } from '../pages/ChatPage';
 import { RequestsPage } from '../pages/RequestsPage';
 import { RegistrationPage } from '../pages/RegistrationPage';
 import { CalendarPage } from '../pages/CalendarPage';
+import { ProfilePage } from '../pages/ProfilePage';
 
 export function StudentRouteGuard({ cleanPath }: { cleanPath: string }) {
   const { state, effectiveUser, navigate, showToast } = useStore();
@@ -90,6 +91,7 @@ export function StudentRouteGuard({ cleanPath }: { cleanPath: string }) {
   else if (cleanPath === '/student/meetings') content = <MeetingsPage />;
   else if (cleanPath === '/student/calendar') content = <CalendarPage />;
   else if (cleanPath === '/student/chat') content = <ChatPage />;
+  else if (cleanPath === '/student/profile') content = <ProfilePage />;
 
   return <PortalLayout>{content}</PortalLayout>;
 }

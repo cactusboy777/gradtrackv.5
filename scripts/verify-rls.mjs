@@ -44,6 +44,10 @@ const APP_TABLES = [
   'audit_logs',
   'registration_approvals',
   'task_notifications',
+  'chat_message_reactions',
+  'chat_polls',
+  'chat_poll_votes',
+  'profile_private',
 ];
 
 const anon = createClient(url, publishableKey, {

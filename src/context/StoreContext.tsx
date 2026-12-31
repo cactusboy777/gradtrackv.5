@@ -42,6 +42,8 @@ import {
   adminUpdateRegistrationAction,
   approveMeetingAction,
   can as canHelper,
+  closeChatPollAction,
+  createChatPollAction,
   createEmptyAppState,
   createFeedbackAction,
   createMeetingAction,
@@ -49,6 +51,7 @@ import {
   createSubmissionAction,
   createTaskAction,
   decideProjectRequestAction,
+  deleteChatMessageAction,
   deleteMeetingAction,
   dismissLoginNoticeAction,
   getCurrentUser,
@@ -67,7 +70,12 @@ import {
   reviewSubmissionAction,
   sendChatMessageAction,
   submitProjectRegistrationAction,
+  toggleChatReactionAction,
   toggleFeedbackResolvedAction,
+  updateProfilePhoneAction,
+  updateProfileSelfAction,
+  updateTeamChatImageAction,
+  voteChatPollAction,
   transferTeamLeadershipAction,
   transitionTaskStatusAction,
 } from '../data/projectStore';
@@ -86,7 +94,10 @@ import {
   loadAppStateFromSupabase,
   resolveLoginEmail,
   submitRegistrationVoteToSupabase,
+  uploadChatAttachment,
+  uploadProfileAvatar,
   uploadSubmissionFile,
+  uploadTeamChatImage,
 } from '../data/supabaseSync';
 
 export type ThemeMode = 'light' | 'dark';
@@ -173,6 +184,31 @@ interface StoreContextValue {
   deleteMeeting: (meetingId: string) => ActionResult;
   toggleFeedbackResolved: (feedbackId: string) => ActionResult;
   sendChatMessage: (text: string, teamId?: string) => ActionResult;
+  sendChatAttachment: (payload: {
+    file: File;
+    isAudio?: boolean;
+    audioDurationSec?: number;
+    caption?: string;
+    teamId?: string;
+  }) => Promise<ActionResult>;
+  deleteChatMessage: (messageId: string) => ActionResult;
+  toggleChatReaction: (messageId: string, emoji: string) => ActionResult;
+  createChatPoll: (payload: {
+    question: string;
+    options: string[];
+    isMultiple: boolean;
+    teamId?: string;
+  }) => ActionResult;
+  voteChatPoll: (pollId: string, optionId: string) => ActionResult;
+  closeChatPoll: (pollId: string) => ActionResult;
+  updateTeamChatImage: (teamId: string, file: File | null) => Promise<ActionResult>;
+  updateProfileSelf: (payload: {
+    avatarFile?: File | null;
+    bio?: string;
+    removeAvatar?: boolean;
+  }) => Promise<ActionResult>;
+  updateProfilePhone: (phone: string) => ActionResult;
+  changeOwnPassword: (currentPassword: string, newPassword: string) => Promise<ActionResult>;
   addChatMember: (personId: string, teamId?: string) => ActionResult;
   removeChatMember: (personId: string, teamId?: string) => ActionResult;
   decideProjectRequest: (
@@ -936,6 +972,205 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [blockIfPreview, state, currentUser, activeTeamId, runAction]
   );
 
+  const sendChatAttachment = useCallback(
+    async (payload: {
+      file: File;
+      isAudio?: boolean;
+      audioDurationSec?: number;
+      caption?: string;
+      teamId?: string;
+    }): Promise<ActionResult> => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      const teamId = resolveTeamId(state, currentUser, payload.teamId ?? activeTeamId);
+      const precheck = sendChatMessageAction(state, currentUser, '', teamId, {
+        messageType: payload.isAudio ? 'audio' : 'file',
+        attachmentPath: 'pending',
+      });
+      if (!precheck.ok) return runAction(precheck);
+      try {
+        const path = await uploadChatAttachment(teamId, payload.file);
+        const res = sendChatMessageAction(state, currentUser, payload.caption ?? '', teamId, {
+          messageType: payload.isAudio ? 'audio' : 'file',
+          attachmentPath: path,
+          attachmentName: payload.file.name,
+          attachmentMime: payload.file.type,
+          attachmentSize: payload.file.size,
+          ...(payload.isAudio && payload.audioDurationSec != null
+            ? { audioDurationSec: Math.round(payload.audioDurationSec) }
+            : {}),
+        });
+        return runAction(res, payload.isAudio ? 'تم إرسال التسجيل.' : 'تم إرسال المرفق.');
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'فشل رفع المرفق.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+    },
+    [blockIfPreview, state, currentUser, activeTeamId, runAction, showToast]
+  );
+
+  const deleteChatMessage = useCallback(
+    (messageId: string) => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      return runAction(deleteChatMessageAction(state, currentUser, messageId), 'تم حذف الرسالة.');
+    },
+    [blockIfPreview, state, currentUser, runAction]
+  );
+
+  const toggleChatReaction = useCallback(
+    (messageId: string, emoji: string) => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      return runAction(toggleChatReactionAction(state, currentUser, messageId, emoji));
+    },
+    [blockIfPreview, state, currentUser, runAction]
+  );
+
+  const createChatPoll = useCallback(
+    (payload: { question: string; options: string[]; isMultiple: boolean; teamId?: string }) => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      return runAction(
+        createChatPollAction(
+          state,
+          currentUser,
+          payload.question,
+          payload.options,
+          payload.isMultiple,
+          payload.teamId ?? activeTeamId
+        ),
+        'تم نشر الاستطلاع.'
+      );
+    },
+    [blockIfPreview, state, currentUser, activeTeamId, runAction]
+  );
+
+  const voteChatPoll = useCallback(
+    (pollId: string, optionId: string) => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      return runAction(voteChatPollAction(state, currentUser, pollId, optionId));
+    },
+    [blockIfPreview, state, currentUser, runAction]
+  );
+
+  const closeChatPoll = useCallback(
+    (pollId: string) => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      return runAction(closeChatPollAction(state, currentUser, pollId), 'تم إغلاق الاستطلاع.');
+    },
+    [blockIfPreview, state, currentUser, runAction]
+  );
+
+  const updateTeamChatImage = useCallback(
+    async (teamId: string, file: File | null): Promise<ActionResult> => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      const check = updateTeamChatImageAction(state, currentUser, teamId, file ? 'pending' : null);
+      if (!check.ok) return runAction(check);
+      try {
+        const path = file ? await uploadTeamChatImage(teamId, file) : null;
+        const oldPath = state.teams.find((t) => t.id === teamId)?.chatImagePath;
+        const res = updateTeamChatImageAction(state, currentUser, teamId, path);
+        if (res.ok && oldPath && oldPath !== path) {
+          void supabase.storage.from('avatars').remove([oldPath]).catch(() => undefined);
+        }
+        return runAction(res, file ? 'تم تحديث صورة الجروب.' : 'تمت إزالة صورة الجروب.');
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'فشل رفع صورة الجروب.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+    },
+    [blockIfPreview, state, currentUser, runAction, showToast]
+  );
+
+  const updateProfileSelf = useCallback(
+    async (payload: {
+      avatarFile?: File | null;
+      bio?: string;
+      removeAvatar?: boolean;
+    }): Promise<ActionResult> => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      try {
+        let avatarPath: string | null | undefined = payload.removeAvatar ? null : undefined;
+        if (payload.avatarFile) {
+          avatarPath = await uploadProfileAvatar(currentUser.id, payload.avatarFile);
+        }
+        const res = updateProfileSelfAction(state, currentUser, {
+          ...(avatarPath !== undefined ? { avatarPath } : {}),
+          ...(payload.bio !== undefined ? { bio: payload.bio } : {}),
+        });
+        const oldPath = currentUser.avatarPath;
+        if (res.ok && avatarPath && oldPath && oldPath !== avatarPath) {
+          void supabase.storage.from('avatars').remove([oldPath]).catch(() => undefined);
+        }
+        return runAction(res, 'تم حفظ بيانات ملفك الشخصي.');
+      } catch (err) {
+        const error = err instanceof Error ? err.message : 'فشل حفظ البيانات.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+    },
+    [blockIfPreview, state, currentUser, runAction, showToast]
+  );
+
+  const updateProfilePhone = useCallback(
+    (phone: string): ActionResult => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      return runAction(updateProfilePhoneAction(state, currentUser, phone), 'تم حفظ رقم الموبايل.');
+    },
+    [blockIfPreview, state, currentUser, runAction]
+  );
+
+  const changeOwnPassword = useCallback(
+    async (currentPassword: string, newPassword: string): Promise<ActionResult> => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      if (newPassword.length < 8) {
+        const error = 'كلمة السر الجديدة يجب ألا تقل عن 8 حروف.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      const email = currentUser.email || (await supabase.auth.getUser()).data.user?.email || '';
+      if (!email) {
+        const error = 'تعذر التحقق من البريد الإلكتروني.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      const verify = await supabase.auth.signInWithPassword({ email, password: currentPassword });
+      if (verify.error) {
+        const error = 'كلمة السر الحالية غير صحيحة.';
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      const updated = await supabase.auth.updateUser({ password: newPassword });
+      if (updated.error) {
+        const error = `تعذر تغيير كلمة السر: ${updated.error.message}`;
+        showToast('error', error);
+        return { ok: false, error, state };
+      }
+      showToast('success', 'تم تغيير كلمة السر بنجاح.');
+      return { ok: true, state };
+    },
+    [blockIfPreview, currentUser, state, showToast]
+  );
+
   const addChatMember = useCallback(
     (personId: string, teamId?: string) => {
       const blocked = blockIfPreview();
@@ -1459,6 +1694,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteMeeting,
     toggleFeedbackResolved,
     sendChatMessage,
+    sendChatAttachment,
+    deleteChatMessage,
+    toggleChatReaction,
+    createChatPoll,
+    voteChatPoll,
+    closeChatPoll,
+    updateTeamChatImage,
+    updateProfileSelf,
+    updateProfilePhone,
+    changeOwnPassword,
     addChatMember,
     removeChatMember,
     decideProjectRequest,
