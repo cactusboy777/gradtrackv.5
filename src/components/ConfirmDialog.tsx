@@ -43,7 +43,7 @@ export function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+      <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <div
@@ -57,7 +57,7 @@ export function ConfirmDialog({
             </div>
             <h2
               id="confirm-dialog-title"
-              className="text-lg font-bold text-[#14233A] dark:text-[#E8EEF7]"
+              className="text-lg font-bold text-[#14233A] dark:text-[#E9EDEF]"
             >
               {title}
             </h2>
@@ -81,7 +81,7 @@ export function ConfirmDialog({
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-[#DDE4EF] bg-white px-4 py-2 text-sm font-semibold text-[#14233A] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-[#E8EEF7] dark:hover:bg-slate-800"
+            className="rounded-xl border border-[#DDE4EF] bg-white px-4 py-2 text-sm font-semibold text-[#14233A] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-[#E9EDEF] dark:hover:bg-slate-800"
           >
             {cancelLabel}
           </button>

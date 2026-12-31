@@ -3,13 +3,14 @@ import {
   BarChart3,
   Calendar,
   Camera,
-  Download,
   ExternalLink,
   Mic,
+  MoreVertical,
   Paperclip,
   Plus,
   Search,
   Send,
+  SmilePlus,
   Square,
   Trash2,
   UserMinus,
@@ -89,29 +90,71 @@ function MessageBody({
   const attachmentUrl = usePrivateUrl(CHAT_ATTACHMENTS_BUCKET, message.attachmentPath);
 
   if (message.messageType === 'file') {
+    const mime = (message.attachmentMime || '').toLowerCase();
+    const name = (message.attachmentName || '').toLowerCase();
+    const isImage = mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name);
+    const isPdf = mime === 'application/pdf' || name.endsWith('.pdf');
+    const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(name);
+    const isText = mime.startsWith('text/') || /\.(txt|csv|json)$/i.test(name);
+    const meta = (
+      <div className="flex items-center justify-between gap-2 text-[11px] opacity-85">
+        <span className="truncate">{message.attachmentName || 'مرفق'}</span>
+        {message.attachmentSize != null && (
+          <span className="tabular-nums shrink-0 opacity-75">{formatFileSize(message.attachmentSize)}</span>
+        )}
+      </div>
+    );
+    const openLink = attachmentUrl ? (
+      <a
+        href={attachmentUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 text-[11px] font-bold underline underline-offset-2"
+      >
+        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>فتح في نافذة جديدة</span>
+      </a>
+    ) : null;
     return (
       <div className="space-y-1.5">
         {message.text && <p className="text-sm leading-relaxed">{message.text}</p>}
-        {attachmentUrl ? (
-          <a
-            href={attachmentUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-bold ${
-              isMine
-                ? 'bg-white/20 text-white hover:bg-white/30'
-                : 'bg-[#1F5FAE]/10 text-[#1F5FAE] hover:bg-[#1F5FAE]/20 dark:text-[#60A5FA]'
-            }`}
-          >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="max-w-[180px] truncate">{message.attachmentName || 'مرفق'}</span>
-            {message.attachmentSize != null && (
-              <span className="opacity-75">({formatFileSize(message.attachmentSize)})</span>
-            )}
-          </a>
-        ) : (
+        {!attachmentUrl ? (
           <p className="text-xs opacity-75">جارٍ تحميل المرفق...</p>
+        ) : isImage ? (
+          <a href={attachmentUrl} target="_blank" rel="noopener noreferrer" className="block">
+            <img
+              src={attachmentUrl}
+              alt={message.attachmentName || 'صورة مرفقة'}
+              className="max-h-64 max-w-full rounded-lg object-contain"
+            />
+          </a>
+        ) : isPdf ? (
+          <div className="space-y-1">
+            <iframe
+              src={attachmentUrl}
+              title={message.attachmentName || 'معاينة ملف PDF'}
+              className="h-64 w-[min(420px,70vw)] rounded-lg bg-white"
+            />
+            {openLink}
+          </div>
+        ) : isVideo ? (
+          <video controls src={attachmentUrl} className="max-h-64 max-w-full rounded-lg" />
+        ) : isText ? (
+          <div className="space-y-1">
+            <iframe
+              src={attachmentUrl}
+              title={message.attachmentName || 'معاينة ملف نصي'}
+              className="h-36 w-[min(420px,70vw)] rounded-lg bg-white text-black"
+            />
+            {openLink}
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {openLink}
+            {!openLink && <p className="text-xs opacity-75">لا تتوفر معاينة لهذا الملف.</p>}
+          </div>
         )}
+        {attachmentUrl && meta}
       </div>
     );
   }
@@ -158,7 +201,7 @@ function MessageBody({
                       : 'border-[#1F5FAE] bg-[#1F5FAE]/10 text-[#1F5FAE] dark:text-[#60A5FA]'
                     : isMine
                     ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
-                    : 'border-[#DDE4EF] bg-[#F3F6FB] text-[#14233A] hover:border-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-100'
+                    : 'border-[#DDE4EF] bg-[#F3F6FB] text-[#14233A] hover:border-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-100'
                 }`}
               >
                 <span
@@ -192,6 +235,224 @@ function MessageBody({
   }
 
   return <p className="text-sm leading-relaxed">{message.text}</p>;
+}
+
+interface ChatMessageRowProps {
+  message: ChatMessage;
+  poll?: ChatPoll;
+  isMine: boolean;
+  former: boolean;
+  senderName: string;
+  senderAvatarPath?: string;
+  pollVotes: string[];
+  totalVoters: number;
+  reactions: { emoji: string; count: number; mine: boolean }[];
+  canDelete: boolean;
+  canClosePoll: boolean;
+  isPreviewMode: boolean;
+  onVote: (optionId: string) => void;
+  onClosePoll: () => void;
+  onToggleReaction: (emoji: string) => void;
+  onRequestDelete: () => void;
+}
+
+function ChatMessageRow({
+  message,
+  poll,
+  isMine,
+  former,
+  senderName,
+  senderAvatarPath,
+  pollVotes,
+  totalVoters,
+  reactions,
+  canDelete,
+  canClosePoll,
+  isPreviewMode,
+  onVote,
+  onClosePoll,
+  onToggleReaction,
+  onRequestDelete,
+}: ChatMessageRowProps) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const senderAvatarUrl = usePrivateUrl(AVATARS_BUCKET, senderAvatarPath);
+  const bubbleTone = isMine
+    ? 'bg-[#1F5FAE] text-white dark:bg-[#005C4B]'
+    : 'border border-[#DDE4EF] bg-white text-[#14233A] dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-100';
+  const popoverTone =
+    'border border-[#DDE4EF] bg-white shadow-lg dark:border-[#3B4A52] dark:bg-[#2A3942]';
+
+  return (
+    <div className={`group relative flex ${isMine ? 'justify-start' : 'justify-end'}`}>
+      <div className={`relative max-w-[82%] rounded-xl px-4 py-2.5 shadow-xs ${bubbleTone}`}>
+        <p
+          className={`mb-1 flex items-center gap-1.5 text-xs font-bold ${
+            isMine
+              ? 'text-white dark:text-emerald-50'
+              : message.senderRole === 'doctor'
+              ? 'text-[#1F5FAE] dark:text-[#60A5FA]'
+              : 'text-[#A86A00] dark:text-[#FBBF24]'
+          }`}
+        >
+          <span
+            className={`flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full text-[10px] font-extrabold ${
+              isMine
+                ? 'bg-white/25 text-white'
+                : 'bg-[#1F5FAE]/15 text-[#1F5FAE] dark:bg-[#005C4B]/50 dark:text-emerald-100'
+            }`}
+          >
+            {senderAvatarUrl ? (
+              <img
+                src={senderAvatarUrl}
+                alt={`صورة ${senderName}`}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              senderName.charAt(0)
+            )}
+          </span>
+          <span>{senderName}</span>
+          {former && (
+            <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-[#5D6B82] dark:bg-slate-700 dark:text-slate-300">
+              عضو سابق
+            </span>
+          )}
+        </p>
+        <MessageBody
+          message={message}
+          poll={poll}
+          isMine={isMine}
+          pollVotes={pollVotes}
+          totalVoters={totalVoters}
+          onVote={onVote}
+          onClosePoll={onClosePoll}
+          canClosePoll={canClosePoll}
+        />
+        <div className={`mt-1 flex items-center justify-between gap-3 ${reactions.length > 0 ? 'mb-1.5' : ''}`}>
+          <p
+            className={`tabular-nums text-[10px] ${
+              isMine ? 'text-blue-100 dark:text-emerald-100/80' : 'text-[#5D6B82] dark:text-slate-400'
+            }`}
+          >
+            {message.timestamp}
+          </p>
+        </div>
+
+        {/* WhatsApp-style reaction pills attached to the bubble edge */}
+        {reactions.length > 0 && (
+          <div
+            className={`absolute -bottom-3 z-10 flex items-center gap-0.5 rounded-full border border-[#DDE4EF] bg-white px-1.5 py-0.5 shadow-xs dark:border-[#313D45] dark:bg-[#2A3942] ${
+              isMine ? 'left-2' : 'right-2'
+            }`}
+          >
+            {reactions.map((entry) => (
+              <button
+                key={entry.emoji}
+                type="button"
+                disabled={isPreviewMode}
+                onClick={() => onToggleReaction(entry.emoji)}
+                title={`تفاعل ${entry.emoji}`}
+                className={`inline-flex items-center gap-0.5 rounded-full px-1 text-[11px] transition-colors disabled:cursor-default ${
+                  entry.mine ? 'bg-[#1F5FAE]/15 dark:bg-[#005C4B]/40' : 'hover:bg-[#1F5FAE]/10'
+                }`}
+              >
+                <span>{entry.emoji}</span>
+                {entry.count > 1 && (
+                  <span className="tabular-nums font-bold text-[#14233A] dark:text-slate-100">
+                    {entry.count}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* WhatsApp-style hover actions */}
+        {!isPreviewMode && (
+          <div
+            className={`absolute -top-2.5 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 ${
+              isMine ? 'left-1' : 'right-1'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setPickerOpen((v) => !v);
+                setMenuOpen(false);
+              }}
+              aria-label="إضافة تفاعل"
+              title="إضافة تفاعل"
+              className={`rounded-full border border-[#DDE4EF] bg-white p-1 text-[#5D6B82] shadow-xs transition-colors hover:text-[#1F5FAE] dark:border-[#3B4A52] dark:bg-[#2A3942] dark:text-slate-200 dark:hover:text-[#60A5FA] ${popoverTone}`}
+            >
+              <SmilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen((v) => !v);
+                  setPickerOpen(false);
+                }}
+                aria-label="خيارات الرسالة"
+                title="خيارات الرسالة"
+                className={`rounded-full border border-[#DDE4EF] bg-white p-1 text-[#5D6B82] shadow-xs transition-colors hover:text-[#C8372D] dark:border-[#3B4A52] dark:bg-[#2A3942] dark:text-slate-200 dark:hover:text-red-300 ${popoverTone}`}
+              >
+                <MoreVertical className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
+
+        {(pickerOpen || menuOpen) && (
+          <div className="fixed inset-0 z-10" onClick={() => { setPickerOpen(false); setMenuOpen(false); }} />
+        )}
+
+        {pickerOpen && (
+          <div
+            className={`absolute top-1 z-20 flex items-center gap-0.5 rounded-full px-2 py-1 ${popoverTone} ${
+              isMine ? 'left-0' : 'right-0'
+            }`}
+          >
+            {CHAT_REACTION_EMOJIS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  onToggleReaction(emoji);
+                  setPickerOpen(false);
+                }}
+                aria-label={`تفاعل ${emoji}`}
+                className="rounded-full px-1 py-0.5 text-base transition-transform hover:scale-125"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {menuOpen && canDelete && (
+          <div
+            className={`absolute top-1 z-20 w-40 overflow-hidden rounded-xl py-1 ${popoverTone} ${
+              isMine ? 'left-0' : 'right-0'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onRequestDelete();
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-right text-xs font-bold text-[#C8372D] transition-colors hover:bg-[#C8372D]/10 dark:text-red-300"
+            >
+              <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>حذف الرسالة</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function ChatPage() {
@@ -481,7 +742,7 @@ export function ChatPage() {
   return (
     <div className="space-y-4">
       {supervisedTeams.length > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE4EF] bg-white px-4 py-3 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE4EF] bg-white px-4 py-3 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
           <span className="text-xs font-bold text-[#5D6B82] dark:text-slate-300">
             اختر المحادثة:
           </span>
@@ -489,7 +750,7 @@ export function ChatPage() {
             aria-label="اختيار محادثة"
             value={activeConversationId}
             onChange={(e) => setActiveConversationId(e.target.value)}
-            className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-1.5 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+            className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-1.5 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
           >
             {supervisedTeams.map((t) => (
               <option key={t.id} value={t.id}>
@@ -503,10 +764,10 @@ export function ChatPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <section
           aria-label="المحادثة الجماعية"
-          className="flex h-[calc(100vh-13.5rem)] min-h-[480px] max-h-[680px] flex-col overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs lg:col-span-8 dark:border-[#24344D] dark:bg-[#131E32]"
+          className="flex h-[calc(100vh-13.5rem)] min-h-[480px] max-h-[680px] flex-col overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs lg:col-span-8 dark:border-[#313D45] dark:bg-[#202C33]"
         >
           {/* Chat Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] px-5 py-3.5 dark:border-[#24344D]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] px-5 py-3.5 dark:border-[#313D45]">
             <div className="flex items-center gap-3">
               <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1F5FAE] text-xs font-extrabold text-white">
                 {groupImageUrl ? (
@@ -568,7 +829,7 @@ export function ChatPage() {
           </div>
 
           {nextMeeting && (
-            <div className="flex items-center justify-between gap-3 border-b border-[#DDE4EF] bg-[#F3F6FB] px-5 py-2.5 text-xs dark:border-[#24344D] dark:bg-[#0F1829]">
+            <div className="flex items-center justify-between gap-3 border-b border-[#DDE4EF] bg-[#F3F6FB] px-5 py-2.5 text-xs dark:border-[#313D45] dark:bg-[#2A3942]">
               <div className="flex min-w-0 items-center gap-2 text-[#14233A] dark:text-slate-200">
                 <Calendar className="h-4 w-4 shrink-0 text-[#1F5FAE] dark:text-[#60A5FA]" aria-hidden="true" />
                 <span className="shrink-0 font-bold">الاجتماع القادم:</span>
@@ -591,7 +852,7 @@ export function ChatPage() {
 
           {/* Messages Feed */}
           <div
-            className="flex-1 space-y-3 overflow-y-auto bg-[#F3F6FB]/50 p-5 dark:bg-[#0B1220]/60"
+            className="flex-1 space-y-4 overflow-y-auto bg-[#F3F6FB]/50 p-5 dark:bg-[#111B21]/60"
             data-testid="chat-messages-list"
           >
             {teamMessages.length === 0 ? (
@@ -618,96 +879,29 @@ export function ChatPage() {
                     isProjectDoctor(state, effectiveUser, msg.teamId) ||
                     activeTeam?.leaderId === effectiveUser.id);
                 return (
-                  <div key={msg.id} className={`flex ${isMine ? 'justify-start' : 'justify-end'}`}>
-                    <div
-                      className={`max-w-[82%] rounded-xl px-4 py-2.5 shadow-xs ${
-                        isMine
-                          ? 'bg-[#1F5FAE] text-white'
-                          : 'border border-[#DDE4EF] bg-white text-[#14233A] dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-100'
-                      }`}
-                    >
-                      {!isMine && (
-                        <p
-                          className={`mb-1 flex items-center gap-1.5 text-xs font-bold ${
-                            msg.senderRole === 'doctor'
-                              ? 'text-[#1F5FAE] dark:text-[#60A5FA]'
-                              : 'text-[#A86A00] dark:text-[#FBBF24]'
-                          }`}
-                        >
-                          <span>{msg.senderName}</span>
-                          {former && (
-                            <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-[#5D6B82] dark:bg-slate-800 dark:text-slate-300">
-                              عضو سابق
-                            </span>
-                          )}
-                        </p>
-                      )}
-                      <MessageBody
-                        message={msg}
-                        poll={poll}
-                        isMine={isMine}
-                        pollVotes={myVotes}
-                        totalVoters={totalVoters}
-                        onVote={(optionId) => {
-                          if (poll) voteChatPoll(poll.id, optionId);
-                        }}
-                        onClosePoll={() => {
-                          if (poll) closeChatPoll(poll.id);
-                        }}
-                        canClosePoll={canClose}
-                      />
-                      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                        <p
-                          className={`tabular-nums text-[10px] ${
-                            isMine ? 'text-blue-100' : 'text-[#5D6B82] dark:text-slate-400'
-                          }`}
-                        >
-                          {msg.timestamp}
-                        </p>
-                        <div className="flex items-center gap-1">
-                          {canDelete && !isPreviewMode && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(msg.id)}
-                              aria-label="حذف الرسالة"
-                              title="حذف الرسالة"
-                              className={`rounded p-1 transition-colors ${
-                                isMine
-                                  ? 'text-blue-100 hover:bg-white/20'
-                                  : 'text-[#5D6B82] hover:bg-[#C8372D]/10 hover:text-[#C8372D] dark:text-slate-400'
-                              }`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          )}
-                          {CHAT_REACTION_EMOJIS.map((emoji) => {
-                            const entry = reactions.find((r) => r.emoji === emoji);
-                            return (
-                              <button
-                                key={emoji}
-                                type="button"
-                                disabled={isPreviewMode}
-                                onClick={() => toggleChatReaction(msg.id, emoji)}
-                                title={`تفاعل ${emoji}`}
-                                className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] transition-colors disabled:opacity-50 ${
-                                  entry?.mine
-                                    ? isMine
-                                      ? 'bg-white/25'
-                                      : 'bg-[#1F5FAE]/15'
-                                    : isMine
-                                    ? 'hover:bg-white/20'
-                                    : 'hover:bg-[#1F5FAE]/10'
-                                }`}
-                              >
-                                <span>{emoji}</span>
-                                {entry && <span className="tabular-nums font-bold">{entry.count}</span>}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <ChatMessageRow
+                    key={msg.id}
+                    message={msg}
+                    poll={poll}
+                    isMine={isMine}
+                    former={former}
+                    senderName={msg.senderName}
+                    senderAvatarPath={state.users.find((u) => u.id === msg.senderId)?.avatarPath}
+                    pollVotes={myVotes}
+                    totalVoters={totalVoters}
+                    reactions={reactions}
+                    canDelete={canDelete && !isPreviewMode}
+                    canClosePoll={canClose}
+                    isPreviewMode={isPreviewMode}
+                    onVote={(optionId) => {
+                      if (poll) voteChatPoll(poll.id, optionId);
+                    }}
+                    onClosePoll={() => {
+                      if (poll) closeChatPoll(poll.id);
+                    }}
+                    onToggleReaction={(emoji) => toggleChatReaction(msg.id, emoji)}
+                    onRequestDelete={() => setDeleteTarget(msg.id)}
+                  />
                 );
               })
             )}
@@ -717,7 +911,7 @@ export function ChatPage() {
           {showPollForm && (
             <form
               onSubmit={handleCreatePoll}
-              className="space-y-2 border-t border-[#DDE4EF] bg-[#F3F6FB] p-3.5 dark:border-[#24344D] dark:bg-[#0F1829]"
+              className="space-y-2 border-t border-[#DDE4EF] bg-[#F3F6FB] p-3.5 dark:border-[#313D45] dark:bg-[#2A3942]"
             >
               <div className="flex items-center justify-between">
                 <p className="text-xs font-extrabold text-[#14233A] dark:text-white">استطلاع جديد</p>
@@ -736,7 +930,7 @@ export function ChatPage() {
                 onChange={(e) => setPollQuestion(e.target.value)}
                 placeholder="اكتب سؤال الاستطلاع..."
                 aria-label="سؤال الاستطلاع"
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
               />
               <div className="space-y-1.5">
                 {pollOptions.map((opt, i) => (
@@ -749,7 +943,7 @@ export function ChatPage() {
                       }
                       placeholder={`الخيار ${i + 1}`}
                       aria-label={`الخيار ${i + 1}`}
-                      className="min-w-0 flex-1 rounded-xl border border-[#DDE4EF] bg-white px-3 py-1.5 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                      className="min-w-0 flex-1 rounded-xl border border-[#DDE4EF] bg-white px-3 py-1.5 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
                     />
                     {pollOptions.length > 2 && (
                       <button
@@ -770,7 +964,7 @@ export function ChatPage() {
                     <button
                       type="button"
                       onClick={() => setPollOptions((prev) => [...prev, ''])}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32] dark:text-[#60A5FA]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33] dark:text-[#60A5FA]"
                     >
                       <Plus className="h-3 w-3" aria-hidden="true" />
                       <span>خيار</span>
@@ -798,7 +992,7 @@ export function ChatPage() {
           {/* Message Input Bar */}
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-2 border-t border-[#DDE4EF] bg-white p-3.5 dark:border-[#24344D] dark:bg-[#131E32]"
+            className="flex items-center gap-2 border-t border-[#DDE4EF] bg-white p-3.5 dark:border-[#313D45] dark:bg-[#202C33]"
           >
             <input
               ref={fileInputRef}
@@ -864,7 +1058,7 @@ export function ChatPage() {
                     : 'اكتب رسالتك هنا... (اضغط Enter للإرسال)'
                 }
                 aria-label="كتابة رسالة في المحادثة الجماعية"
-                className="flex-1 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-4 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white dark:focus:bg-[#0F1829]"
+                className="flex-1 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-4 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white dark:focus:bg-[#2A3942]"
               />
             )}
             <button
@@ -881,9 +1075,9 @@ export function ChatPage() {
         {/* Conversation Panel & Members */}
         <aside
           aria-label="المحادثات والأعضاء"
-          className="flex h-[calc(100vh-13.5rem)] min-h-[480px] max-h-[680px] flex-col overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs lg:col-span-4 dark:border-[#24344D] dark:bg-[#131E32]"
+          className="flex h-[calc(100vh-13.5rem)] min-h-[480px] max-h-[680px] flex-col overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs lg:col-span-4 dark:border-[#313D45] dark:bg-[#202C33]"
         >
-          <div className="flex items-center justify-between border-b border-[#DDE4EF] px-4 py-3.5 dark:border-[#24344D]">
+          <div className="flex items-center justify-between border-b border-[#DDE4EF] px-4 py-3.5 dark:border-[#313D45]">
             <h2 className="text-sm font-extrabold text-[#14233A] dark:text-white">
               {canManageMembers ? 'إدارة أعضاء المجموعة' : 'أعضاء المجموعة'}
             </h2>
@@ -892,7 +1086,7 @@ export function ChatPage() {
             </span>
           </div>
 
-          <div className="space-y-2.5 border-b border-[#DDE4EF] p-4 dark:border-[#24344D]">
+          <div className="space-y-2.5 border-b border-[#DDE4EF] p-4 dark:border-[#313D45]">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5D6B82]"
@@ -904,7 +1098,7 @@ export function ChatPage() {
                 onChange={(e) => setCodeQuery(e.target.value)}
                 placeholder="ابحث بكود الطالب (عربي أو إنجليزي)..."
                 aria-label="البحث بكود الطالب"
-                className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/70 py-2 pr-9 pl-3 text-xs text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/70 py-2 pr-9 pl-3 text-xs text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               />
             </div>
 
@@ -917,7 +1111,7 @@ export function ChatPage() {
                   placeholder="أدخل كود طالب للإضافة (مثال: 20220115)"
                   aria-label="إدخال كود طالب لإضافته"
                   disabled={isPreviewMode || isGroupFull}
-                  className="min-w-0 flex-1 rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:outline-none disabled:opacity-60 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="min-w-0 flex-1 rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:outline-none disabled:opacity-60 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
                 {isGroupFull ? (
                   <span className="shrink-0 rounded-xl bg-[#F5A623]/15 px-3 py-2 text-[11px] font-bold text-[#A86A00] dark:bg-amber-950/60 dark:text-amber-300">
@@ -945,7 +1139,7 @@ export function ChatPage() {
                 {conversations.map((conv) => (
                   <li
                     key={conv.id}
-                    className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 px-3 py-2.5 dark:border-[#24344D] dark:bg-[#0F1829]"
+                    className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 px-3 py-2.5 dark:border-[#313D45] dark:bg-[#2A3942]"
                     onClick={() => setActiveConversationId(conv.id)}
                     style={{ cursor: 'pointer' }}
                   >
@@ -978,7 +1172,7 @@ export function ChatPage() {
                 نتائج البحث بالكود ({codeSearchResults.length})
               </p>
               {codeSearchResults.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#DDE4EF] p-5 text-center text-xs text-[#5D6B82] dark:border-[#24344D] dark:text-slate-400">
+                <div className="rounded-xl border border-dashed border-[#DDE4EF] p-5 text-center text-xs text-[#5D6B82] dark:border-[#313D45] dark:text-slate-400">
                   لا يوجد طالب بهذا الكود في سجل المعهد.
                 </div>
               ) : (
@@ -993,7 +1187,7 @@ export function ChatPage() {
                     return (
                       <li
                         key={person.id}
-                        className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 px-3 py-2.5 dark:border-[#24344D] dark:bg-[#0F1829]"
+                        className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 px-3 py-2.5 dark:border-[#313D45] dark:bg-[#2A3942]"
                       >
                         <div className="min-w-0">
                           <p className="truncate text-xs font-bold text-[#14233A] dark:text-white">
@@ -1052,7 +1246,7 @@ export function ChatPage() {
               )}
             </div>
           ) : (
-            <ul className="flex-1 divide-y divide-[#DDE4EF] overflow-y-auto px-4 dark:divide-[#24344D]">
+            <ul className="flex-1 divide-y divide-[#DDE4EF] overflow-y-auto px-4 dark:divide-[#313D45]">
               {chatMemberIds.map((memberId) => {
                 const member = state.users.find((u) => u.id === memberId);
                 if (!member) return null;
@@ -1106,7 +1300,7 @@ export function ChatPage() {
             </ul>
           )}
 
-          <div className="border-t border-[#DDE4EF] bg-[#F3F6FB]/70 px-4 py-2.5 text-center text-[11px] font-semibold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-400">
+          <div className="border-t border-[#DDE4EF] bg-[#F3F6FB]/70 px-4 py-2.5 text-center text-[11px] font-semibold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-400">
             {canManageMembers
               ? isGroupFull
                 ? `وصلت المجموعة إلى الحد الأقصى (${MAX_GROUP_MEMBERS} عضواً)`

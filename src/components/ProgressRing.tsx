@@ -31,7 +31,7 @@ export function ProgressRing({
           fill="none"
           stroke="currentColor"
           strokeWidth={strokeWidth}
-          className="text-[#DDE4EF] dark:text-[#24344D]"
+          className="text-[#DDE4EF] dark:text-[#313D45]"
         />
         <circle
           cx={size / 2}

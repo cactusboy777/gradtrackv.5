@@ -65,7 +65,7 @@ export function AdminAuditPage() {
       </div>
 
       {/* Filters */}
-      <section className="flex flex-wrap items-center gap-4 rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+      <section className="flex flex-wrap items-center gap-4 rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-center gap-2">
           <label
             htmlFor="audit-action-filter"
@@ -77,7 +77,7 @@ export function AdminAuditPage() {
             id="audit-action-filter"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value as AuditActionType | 'all')}
-            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
           >
             {ACTION_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -98,7 +98,7 @@ export function AdminAuditPage() {
             id="audit-user-filter"
             value={userFilter}
             onChange={(e) => setUserFilter(e.target.value)}
-            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
           >
             <option value="all">جميع المستخدمين</option>
             {state.users.map((u) => (
@@ -115,7 +115,7 @@ export function AdminAuditPage() {
       </section>
 
       {/* Audit Table */}
-      <section className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+      <section className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
         {filteredLogs.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 p-10 text-center text-sm text-[#5D6B82] dark:text-slate-400">
             <History className="h-6 w-6 opacity-60" aria-hidden="true" />
@@ -124,7 +124,7 @@ export function AdminAuditPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-right text-sm">
-              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                 <tr>
                   <th className="px-4 py-3">الوقت</th>
                   <th className="px-4 py-3">المسؤول</th>
@@ -133,11 +133,11 @@ export function AdminAuditPage() {
                   <th className="px-4 py-3">التفاصيل</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                 {filteredLogs.map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#1B2A44]/40"
+                    className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#374248]/40"
                   >
                     <td className="tabular-nums whitespace-nowrap px-4 py-3.5 text-xs text-[#5D6B82] dark:text-slate-400">
                       {log.timestamp}

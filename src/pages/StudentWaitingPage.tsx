@@ -28,7 +28,7 @@ const STATUS_PRESENTATION: Record<
     title: 'بانتظار تسجيل الفريق',
     badgeLabel: 'الحساب غير مسجل في فريق',
     containerClass:
-      'border-[#DDE4EF] bg-[#F3F6FB] dark:border-[#24344D] dark:bg-[#0F1829]',
+      'border-[#DDE4EF] bg-[#F3F6FB] dark:border-[#313D45] dark:bg-[#2A3942]',
     iconBgClass: 'bg-[#1F5FAE]/12 text-[#1F5FAE] dark:bg-[#1F5FAE]/25 dark:text-[#60A5FA]',
     labelColorClass: 'text-[#1F5FAE] dark:text-[#60A5FA]',
     icon: Hourglass,
@@ -101,7 +101,7 @@ export function StudentWaitingPage() {
   return (
     <div
       data-testid="student-waiting-page"
-      className="flex min-h-screen flex-col items-center justify-center bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#0B1220] dark:text-[#E8EEF7]"
+      className="flex min-h-screen flex-col items-center justify-center bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#111B21] dark:text-[#E9EDEF]"
     >
       {isPreviewMode && (
         <div
@@ -123,7 +123,7 @@ export function StudentWaitingPage() {
         </div>
       )}
 
-      <main className="w-full max-w-xl rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-sm sm:p-8 dark:border-[#24344D] dark:bg-[#131E32]">
+      <main className="w-full max-w-xl rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-sm sm:p-8 dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2 text-xs text-[#5D6B82] dark:text-slate-300">
             <span className="truncate font-bold text-[#14233A] dark:text-white">
@@ -137,7 +137,7 @@ export function StudentWaitingPage() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-[#F3F6FB] hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:text-slate-300 dark:hover:bg-[#1B2A44]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-[#F3F6FB] hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:text-slate-300 dark:hover:bg-[#374248]"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4" aria-hidden="true" />
@@ -241,7 +241,7 @@ export function StudentWaitingPage() {
           <button
             type="button"
             onClick={logout}
-            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#DDE4EF] bg-white px-5 py-2.5 text-sm font-bold text-[#C8372D] transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-[#C8372D] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-red-400 dark:hover:bg-red-950/30"
+            className="flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#DDE4EF] bg-white px-5 py-2.5 text-sm font-bold text-[#C8372D] transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-[#C8372D] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-red-400 dark:hover:bg-red-950/30"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>تسجيل الخروج</span>

@@ -81,7 +81,7 @@ export function CalendarPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#DDE4EF] bg-white px-4 py-2.5 text-xs font-bold dark:border-[#24344D] dark:bg-[#131E32]">
+        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-[#DDE4EF] bg-white px-4 py-2.5 text-xs font-bold dark:border-[#313D45] dark:bg-[#202C33]">
           <span className="flex items-center gap-1.5 text-[#1F5FAE] dark:text-[#60A5FA]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#1F5FAE]" aria-hidden="true" />
             اليوم النهائي للتسليم
@@ -93,7 +93,7 @@ export function CalendarPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs sm:p-6 dark:border-[#24344D] dark:bg-[#131E32]">
+      <div className="rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs sm:p-6 dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2
             data-testid="calendar-month-label"
@@ -106,7 +106,7 @@ export function CalendarPage() {
               type="button"
               onClick={() => goToMonth(-1)}
               aria-label="الشهر السابق"
-              className="inline-flex items-center gap-1 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#14233A] hover:bg-[#F3F6FB] dark:border-[#24344D] dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#14233A] hover:bg-[#F3F6FB] dark:border-[#313D45] dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">السابق</span>
@@ -122,7 +122,7 @@ export function CalendarPage() {
               type="button"
               onClick={() => goToMonth(1)}
               aria-label="الشهر التالي"
-              className="inline-flex items-center gap-1 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#14233A] hover:bg-[#F3F6FB] dark:border-[#24344D] dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#14233A] hover:bg-[#F3F6FB] dark:border-[#313D45] dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <span className="hidden sm:inline">التالي</span>
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -136,7 +136,7 @@ export function CalendarPage() {
               {ARABIC_WEEKDAYS_SAT_FIRST.map((dayName) => (
                 <div
                   key={dayName}
-                  className="rounded-lg bg-[#F3F6FB] py-2 text-center text-xs font-extrabold text-[#5D6B82] dark:bg-[#0F1829] dark:text-slate-300"
+                  className="rounded-lg bg-[#F3F6FB] py-2 text-center text-xs font-extrabold text-[#5D6B82] dark:bg-[#2A3942] dark:text-slate-300"
                 >
                   {dayName}
                 </div>
@@ -149,7 +149,7 @@ export function CalendarPage() {
                   return (
                     <div
                       key={`empty-${idx}`}
-                      className="min-h-[96px] rounded-xl border border-dashed border-[#DDE4EF]/50 bg-[#F3F6FB]/30 dark:border-[#24344D]/50 dark:bg-[#0F1829]/30"
+                      className="min-h-[96px] rounded-xl border border-dashed border-[#DDE4EF]/50 bg-[#F3F6FB]/30 dark:border-[#313D45]/50 dark:bg-[#2A3942]/30"
                     />
                   );
                 }
@@ -184,7 +184,7 @@ export function CalendarPage() {
                         ? 'border-[#1F5FAE] bg-[#1F5FAE]/5 ring-1 ring-[#1F5FAE] dark:bg-blue-950/20'
                         : isToday
                         ? 'border-[#1F5FAE]/60 bg-[#1F5FAE]/5 dark:bg-blue-950/15'
-                        : 'border-[#DDE4EF] hover:border-[#1F5FAE]/40 hover:bg-[#F3F6FB]/60 dark:border-[#24344D] dark:hover:bg-slate-800/40'
+                        : 'border-[#DDE4EF] hover:border-[#1F5FAE]/40 hover:bg-[#F3F6FB]/60 dark:border-[#313D45] dark:hover:bg-slate-800/40'
                     }`}
                   >
                     <span className="flex items-center justify-between px-0.5">
@@ -232,7 +232,7 @@ export function CalendarPage() {
         {/* Selected day details */}
         <section
           aria-label="تفاصيل اليوم المحدد"
-          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
             تفاصيل يوم {formatShortArabicDate(selectedDate)}
@@ -323,7 +323,7 @@ export function CalendarPage() {
         {/* Task due-date notifications */}
         <section
           aria-label="إشعارات اليوم النهائي للتسليم"
-          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-[#14233A] dark:text-white">
@@ -343,7 +343,7 @@ export function CalendarPage() {
           </div>
 
           {userNotifications.length === 0 ? (
-            <p className="mt-4 rounded-xl bg-[#F3F6FB] p-4 text-center text-xs text-[#5D6B82] dark:bg-[#0F1829] dark:text-slate-400">
+            <p className="mt-4 rounded-xl bg-[#F3F6FB] p-4 text-center text-xs text-[#5D6B82] dark:bg-[#2A3942] dark:text-slate-400">
               لا توجد إشعارات مهام خاصة بك حالياً. عند إسناد مهمة جديدة لك سيصلك إشعار بموعد اليوم النهائي للتسليم هنا.
             </p>
           ) : (
@@ -354,7 +354,7 @@ export function CalendarPage() {
                   data-testid={`task-notification-${n.id}`}
                   className={`rounded-xl border px-3.5 py-3 ${
                     n.readAt
-                      ? 'border-[#DDE4EF] bg-white dark:border-[#24344D] dark:bg-[#0F1829]'
+                      ? 'border-[#DDE4EF] bg-white dark:border-[#313D45] dark:bg-[#2A3942]'
                       : 'border-[#F5A623]/50 bg-[#F5A623]/10 dark:bg-amber-950/20'
                   }`}
                 >

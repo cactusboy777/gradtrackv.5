@@ -76,7 +76,7 @@ export function AdminHomePage() {
           {unacknowledgedConflicts.map((c) => (
             <div
               key={c.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 px-3 py-2 text-[#14233A] dark:bg-[#0F1829] dark:text-slate-100"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/80 px-3 py-2 text-[#14233A] dark:bg-[#2A3942] dark:text-slate-100"
             >
               <span>{c.details}</span>
               <button
@@ -99,7 +99,7 @@ export function AdminHomePage() {
         <button
           type="button"
           onClick={() => navigate('/admin/accounts')}
-          className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 dark:border-[#24344D] dark:bg-[#131E32]"
+          className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <div>
             <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -120,7 +120,7 @@ export function AdminHomePage() {
         <button
           type="button"
           onClick={() => navigate('/admin/teams')}
-          className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 dark:border-[#24344D] dark:bg-[#131E32]"
+          className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <div>
             <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -141,7 +141,7 @@ export function AdminHomePage() {
         <button
           type="button"
           onClick={() => navigate('/admin/teams')}
-          className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 dark:border-[#24344D] dark:bg-[#131E32]"
+          className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <div>
             <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -159,7 +159,7 @@ export function AdminHomePage() {
           </div>
         </button>
 
-        <div className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+        <div className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
           <div>
             <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
               طلبات الإشراف المعلقة
@@ -180,7 +180,7 @@ export function AdminHomePage() {
       {/* Admin Read-Only Portal Preview Switcher */}
       <section
         aria-label="معاينة البوابات للقراءة فقط"
-        className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+        className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -201,21 +201,21 @@ export function AdminHomePage() {
             <button
               type="button"
               onClick={() => startPreview('student')}
-              className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200"
+              className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200"
             >
               معاينة بوابة الطالب
             </button>
             <button
               type="button"
               onClick={() => startPreview('leader')}
-              className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200"
+              className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200"
             >
               معاينة بوابة قائد الفريق
             </button>
             <button
               type="button"
               onClick={() => startPreview('doctor')}
-              className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200"
+              className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200"
             >
               معاينة بوابة الدكتور
             </button>
@@ -226,9 +226,9 @@ export function AdminHomePage() {
       {/* Recent Audit Log Entries */}
       <section
         aria-label="أحدث سجلات التدقيق"
-        className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+        className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
       >
-        <div className="flex items-center justify-between border-b border-[#DDE4EF] px-5 py-4 dark:border-[#24344D]">
+        <div className="flex items-center justify-between border-b border-[#DDE4EF] px-5 py-4 dark:border-[#313D45]">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[#1F5FAE] dark:text-[#60A5FA]" aria-hidden="true" />
             <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
@@ -251,7 +251,7 @@ export function AdminHomePage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-right text-sm">
-              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                 <tr>
                   <th className="px-4 py-3">الوقت</th>
                   <th className="px-4 py-3">المسؤول</th>
@@ -260,11 +260,11 @@ export function AdminHomePage() {
                   <th className="px-4 py-3">التفاصيل</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                 {state.auditLogs.slice(0, 6).map((log) => (
                   <tr
                     key={log.id}
-                    className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#1B2A44]/40"
+                    className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#374248]/40"
                   >
                     <td className="tabular-nums whitespace-nowrap px-4 py-3 text-xs text-[#5D6B82] dark:text-slate-400">
                       {log.timestamp}

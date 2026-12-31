@@ -262,7 +262,7 @@ export function RegistrationFormSheet({
   return (
     <div
       dir="rtl"
-      className="print-sheet rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs sm:p-8 dark:border-[#24344D] dark:bg-[#131E32]"
+      className="print-sheet rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs sm:p-8 dark:border-[#313D45] dark:bg-[#202C33]"
     >
       {/* Official Centered Paper Header */}
       <div className="relative border-b-2 border-[#1F5FAE]/30 pb-5 text-center dark:border-[#60A5FA]/30">
@@ -307,7 +307,7 @@ export function RegistrationFormSheet({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 sm:grid-cols-2 dark:border-[#24344D] dark:bg-[#0F1829]">
+        <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 sm:grid-cols-2 dark:border-[#313D45] dark:bg-[#2A3942]">
           {/* الدكتور الأول (المنسق) */}
           <div>
             <label
@@ -336,10 +336,10 @@ export function RegistrationFormSheet({
                     : {}),
                 });
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:disabled:bg-[#0B1220] ${
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#202C33] dark:text-white dark:disabled:bg-[#111B21] ${
                 fieldErrors?.coordinatorName
                   ? 'border-[#C8372D] dark:border-red-400'
-                  : 'border-[#DDE4EF] dark:border-[#24344D]'
+                  : 'border-[#DDE4EF] dark:border-[#313D45]'
               }`}
             >
               <option value="">اختر الدكتور الأول...</option>
@@ -371,7 +371,7 @@ export function RegistrationFormSheet({
               tabIndex={-1}
               dir={value.projectNumber ? 'ltr' : 'rtl'}
               value={value.projectNumber || 'يتولد تلقائياً عند الإرسال (PRJ-2026-...)'}
-              className="font-code w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2.5 text-right text-sm font-bold text-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0B1220] dark:text-[#60A5FA]"
+              className="font-code w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2.5 text-right text-sm font-bold text-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#111B21] dark:text-[#60A5FA]"
             />
           </div>
 
@@ -390,10 +390,10 @@ export function RegistrationFormSheet({
               value={value.projectName}
               onChange={(e) => updateField('projectName', e.target.value)}
               placeholder="أدخل اسم مشروع التخرج كاملاً..."
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:read-only:bg-[#0B1220] ${
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#202C33] dark:text-white dark:read-only:bg-[#111B21] ${
                 fieldErrors?.projectName
                   ? 'border-[#C8372D] dark:border-red-400'
-                  : 'border-[#DDE4EF] dark:border-[#24344D]'
+                  : 'border-[#DDE4EF] dark:border-[#313D45]'
               }`}
             />
             {fieldErrors?.projectName && (
@@ -427,10 +427,10 @@ export function RegistrationFormSheet({
               onChange={(e) =>
                 updateField('specialization', e.target.value as SpecializationType)
               }
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:disabled:bg-[#0B1220] ${
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#202C33] dark:text-white dark:disabled:bg-[#111B21] ${
                 fieldErrors?.specialization
                   ? 'border-[#C8372D] dark:border-red-400'
-                  : 'border-[#DDE4EF] dark:border-[#24344D]'
+                  : 'border-[#DDE4EF] dark:border-[#313D45]'
               }`}
             >
               {SPECIALIZATION_OPTIONS.map((spec) => (
@@ -467,10 +467,10 @@ export function RegistrationFormSheet({
                   assistantDoctorName: doc?.name,
                 });
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#131E32] dark:text-white dark:disabled:bg-[#0B1220] ${
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:bg-[#F3F6FB] dark:bg-[#202C33] dark:text-white dark:disabled:bg-[#111B21] ${
                 fieldErrors?.assistantDoctorName
                   ? 'border-[#C8372D] dark:border-red-400'
-                  : 'border-[#DDE4EF] dark:border-[#24344D]'
+                  : 'border-[#DDE4EF] dark:border-[#313D45]'
               }`}
             >
               <option value="">اختر الدكتور الثاني...</option>
@@ -511,27 +511,27 @@ export function RegistrationFormSheet({
           </span>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[#DDE4EF] dark:border-[#24344D]">
+        <div className="overflow-x-auto rounded-xl border border-[#DDE4EF] dark:border-[#313D45]">
           <table className="w-full min-w-[760px] border-collapse text-right text-xs">
-            <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] font-extrabold text-[#14233A] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200">
+            <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] font-extrabold text-[#14233A] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200">
               <tr>
-                <th className="w-12 border-l border-[#DDE4EF] px-2.5 py-3 text-center dark:border-[#24344D]">
+                <th className="w-12 border-l border-[#DDE4EF] px-2.5 py-3 text-center dark:border-[#313D45]">
                   م
                 </th>
-                <th className="w-40 border-l border-[#DDE4EF] px-3 py-3 dark:border-[#24344D]">
+                <th className="w-40 border-l border-[#DDE4EF] px-3 py-3 dark:border-[#313D45]">
                   كود الطالب
                 </th>
-                <th className="min-w-[200px] border-l border-[#DDE4EF] px-3 py-3 dark:border-[#24344D]">
+                <th className="min-w-[200px] border-l border-[#DDE4EF] px-3 py-3 dark:border-[#313D45]">
                   اسم الطالب
                 </th>
-                <th className="w-44 border-l border-[#DDE4EF] px-3 py-3 dark:border-[#24344D]">
+                <th className="w-44 border-l border-[#DDE4EF] px-3 py-3 dark:border-[#313D45]">
                   رقم التليفون
                 </th>
                 <th className="w-40 px-3 py-3">تاريخ التسجيل</th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+            <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
               {value.students.slice(0, MAX_TEAM_STUDENTS).map((row, idx) => {
                 const rowErr = fieldErrors?.rows?.[idx];
                 const isRowOneLocked = idx === 0 && lockRowOneCode;
@@ -541,15 +541,15 @@ export function RegistrationFormSheet({
                     className={
                       idx === 0
                         ? 'bg-[#1F5FAE]/[0.03] dark:bg-[#1F5FAE]/10'
-                        : 'hover:bg-[#F3F6FB]/40 dark:hover:bg-[#1B2A44]/30'
+                        : 'hover:bg-[#F3F6FB]/40 dark:hover:bg-[#374248]/30'
                     }
                   >
-                    <td className="tabular-nums border-l border-[#DDE4EF] px-2.5 py-2 text-center font-extrabold text-[#14233A] dark:border-[#24344D] dark:text-white">
+                    <td className="tabular-nums border-l border-[#DDE4EF] px-2.5 py-2 text-center font-extrabold text-[#14233A] dark:border-[#313D45] dark:text-white">
                       {row.rowNumber}
                     </td>
 
                     {/* كود الطالب */}
-                    <td className="border-l border-[#DDE4EF] px-2 py-2 align-top dark:border-[#24344D]">
+                    <td className="border-l border-[#DDE4EF] px-2 py-2 align-top dark:border-[#313D45]">
                       <input
                         ref={(el) => {
                           codeInputsRef.current[idx] = el;
@@ -572,10 +572,10 @@ export function RegistrationFormSheet({
                         onBlur={() => handleCodeBlur(idx)}
                         onKeyDown={(e) => handleTableEnter(e, idx)}
                         placeholder={idx === 0 ? '' : '202201xx'}
-                        className={`font-code tabular-nums w-full rounded-lg border px-2.5 py-1.5 text-left text-xs focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#0F1829] dark:text-white dark:read-only:bg-[#0B1220] ${
+                        className={`font-code tabular-nums w-full rounded-lg border px-2.5 py-1.5 text-left text-xs focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#2A3942] dark:text-white dark:read-only:bg-[#111B21] ${
                           rowErr?.code
                             ? 'border-[#C8372D] bg-red-50/40 dark:border-red-400'
-                            : 'border-[#DDE4EF] bg-white dark:border-[#24344D]'
+                            : 'border-[#DDE4EF] bg-white dark:border-[#313D45]'
                         }`}
                       />
                       {rowErr?.code && (
@@ -590,7 +590,7 @@ export function RegistrationFormSheet({
                     </td>
 
                     {/* اسم الطالب (read-only) */}
-                    <td className="border-l border-[#DDE4EF] px-2 py-2 align-top dark:border-[#24344D]">
+                    <td className="border-l border-[#DDE4EF] px-2 py-2 align-top dark:border-[#313D45]">
                       <input
                         type="text"
                         readOnly
@@ -598,7 +598,7 @@ export function RegistrationFormSheet({
                         aria-label={`اسم الطالب صف ${row.rowNumber}`}
                         value={row.studentName}
                         placeholder="يمتلئ تلقائياً بالكود"
-                        className="w-full rounded-lg border border-transparent bg-[#F3F6FB]/70 px-2.5 py-1.5 text-xs font-bold text-[#14233A] focus:outline-none dark:bg-[#0B1220]/70 dark:text-slate-100"
+                        className="w-full rounded-lg border border-transparent bg-[#F3F6FB]/70 px-2.5 py-1.5 text-xs font-bold text-[#14233A] focus:outline-none dark:bg-[#111B21]/70 dark:text-slate-100"
                       />
                       {idx === 0 && (
                         <span className="mt-0.5 inline-block text-[10px] font-bold text-[#A86A00] dark:text-[#FBBF24]">
@@ -608,7 +608,7 @@ export function RegistrationFormSheet({
                     </td>
 
                     {/* رقم التليفون */}
-                    <td className="border-l border-[#DDE4EF] px-2 py-2 align-top dark:border-[#24344D]">
+                    <td className="border-l border-[#DDE4EF] px-2 py-2 align-top dark:border-[#313D45]">
                       <input
                         ref={(el) => {
                           phoneInputsRef.current[idx] = el;
@@ -631,10 +631,10 @@ export function RegistrationFormSheet({
                         onBlur={() => handlePhoneBlur(idx)}
                         onKeyDown={(e) => handleTableEnter(e, idx)}
                         placeholder="010xxxxxxxx"
-                        className={`font-code tabular-nums w-full rounded-lg border px-2.5 py-1.5 text-left text-xs focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#0F1829] dark:text-white dark:read-only:bg-[#0B1220] ${
+                        className={`font-code tabular-nums w-full rounded-lg border px-2.5 py-1.5 text-left text-xs focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#2A3942] dark:text-white dark:read-only:bg-[#111B21] ${
                           rowErr?.phone
                             ? 'border-[#C8372D] bg-red-50/40 dark:border-red-400'
-                            : 'border-[#DDE4EF] bg-white dark:border-[#24344D]'
+                            : 'border-[#DDE4EF] bg-white dark:border-[#313D45]'
                         }`}
                       />
                       {rowErr?.phone && (
@@ -662,10 +662,10 @@ export function RegistrationFormSheet({
                             updateRow(idx, { registrationDate: e.target.value })
                           }
                           onKeyDown={(e) => handleTableEnter(e, idx)}
-                          className={`tabular-nums w-full rounded-lg border px-2 py-1.5 text-left text-xs focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#0F1829] dark:text-white dark:read-only:bg-[#0B1220] ${
+                          className={`tabular-nums w-full rounded-lg border px-2 py-1.5 text-left text-xs focus:border-[#1F5FAE] focus:outline-none read-only:bg-[#F3F6FB] dark:bg-[#2A3942] dark:text-white dark:read-only:bg-[#111B21] ${
                             rowErr?.date
                               ? 'border-[#C8372D] dark:border-red-400'
-                              : 'border-[#DDE4EF] bg-white dark:border-[#24344D]'
+                              : 'border-[#DDE4EF] bg-white dark:border-[#313D45]'
                           }`}
                         />
                         {!readOnly && idx > 0 && (row.studentCode.trim() || row.phone.trim() || row.userId) && (
@@ -693,11 +693,11 @@ export function RegistrationFormSheet({
         aria-label="التوقيعات الرسمية"
         className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
-        <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 text-center dark:border-[#24344D] dark:bg-[#0F1829]">
+        <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 text-center dark:border-[#313D45] dark:bg-[#2A3942]">
           <p className="text-xs font-extrabold text-[#14233A] dark:text-white">
             توقيع المنسق
           </p>
-          <div className="mt-3 min-h-[44px] border-t border-dashed border-[#DDE4EF] pt-2.5 dark:border-[#24344D]">
+          <div className="mt-3 min-h-[44px] border-t border-dashed border-[#DDE4EF] pt-2.5 dark:border-[#313D45]">
             {doctorSignatureName ? (
               <div>
                 <p className="text-sm font-extrabold text-[#1D8A5A] dark:text-emerald-300">
@@ -721,11 +721,11 @@ export function RegistrationFormSheet({
           </div>
         </div>
 
-        <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 text-center dark:border-[#24344D] dark:bg-[#0F1829]">
+        <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 text-center dark:border-[#313D45] dark:bg-[#2A3942]">
           <p className="text-xs font-extrabold text-[#14233A] dark:text-white">
             المراجع
           </p>
-          <div className="mt-3 min-h-[44px] border-t border-dashed border-[#DDE4EF] pt-2.5 dark:border-[#24344D]">
+          <div className="mt-3 min-h-[44px] border-t border-dashed border-[#DDE4EF] pt-2.5 dark:border-[#313D45]">
             {reviewerName ? (
               <div>
                 <p className="text-sm font-extrabold text-[#1D8A5A] dark:text-emerald-300">

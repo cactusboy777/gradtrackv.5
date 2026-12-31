@@ -152,7 +152,7 @@ export function RequestsPage() {
         ? 'bg-[#C8372D]/12 text-[#C8372D] dark:bg-red-950/60 dark:text-red-300'
         : 'bg-[#F5A623]/15 text-[#A86A00] dark:bg-amber-950/60 dark:text-amber-300';
       return (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DDE4EF] bg-white px-3 py-2 text-xs dark:border-[#24344D] dark:bg-[#0F1829]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DDE4EF] bg-white px-3 py-2 text-xs dark:border-[#313D45] dark:bg-[#2A3942]">
           <div>
             <span className="font-bold text-[#5D6B82] dark:text-slate-400">{label}: </span>
             <span className="font-extrabold text-[#14233A] dark:text-white">
@@ -227,7 +227,7 @@ export function RequestsPage() {
       </div>
 
       {state.requests.length === 0 ? (
-        <div className="no-print rounded-xl border border-[#DDE4EF] bg-white p-8 text-center text-sm text-[#5D6B82] dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-400">
+        <div className="no-print rounded-xl border border-[#DDE4EF] bg-white p-8 text-center text-sm text-[#5D6B82] dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-400">
           لا توجد طلبات إشراف جديدة حالياً.
         </div>
       ) : (
@@ -244,7 +244,7 @@ export function RequestsPage() {
             return (
               <article
                 key={req.id}
-                className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+                className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -271,7 +271,7 @@ export function RequestsPage() {
                   </span>
                 </div>
 
-                <p className="mt-4 border-t border-[#DDE4EF] pt-3.5 text-sm leading-relaxed text-[#14233A] dark:border-[#24344D] dark:text-slate-200">
+                <p className="mt-4 border-t border-[#DDE4EF] pt-3.5 text-sm leading-relaxed text-[#14233A] dark:border-[#313D45] dark:text-slate-200">
                   {req.description}
                 </p>
 
@@ -318,7 +318,7 @@ export function RequestsPage() {
                       <button
                         type="button"
                         onClick={() => setViewingReg(linkedReg)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3.5 py-2 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200"
                       >
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>عرض الاستمارة كاملة</span>
@@ -376,8 +376,8 @@ export function RequestsPage() {
           aria-modal="true"
           aria-labelledby="view-full-reg-title"
         >
-          <div className="my-6 max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-2xl dark:border-[#24344D] dark:bg-[#131E32]">
-            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] pb-3 dark:border-[#24344D]">
+          <div className="my-6 max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-2xl dark:border-[#313D45] dark:bg-[#202C33]">
+            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] pb-3 dark:border-[#313D45]">
               <h2
                 id="view-full-reg-title"
                 className="text-base font-extrabold text-[#14233A] dark:text-white"
@@ -388,7 +388,7 @@ export function RequestsPage() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE4EF] px-3 py-1.5 text-xs font-bold text-[#14233A] hover:border-[#1F5FAE] dark:border-[#24344D] dark:text-slate-200"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE4EF] px-3 py-1.5 text-xs font-bold text-[#14233A] hover:border-[#1F5FAE] dark:border-[#313D45] dark:text-slate-200"
                 >
                   <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>طباعة</span>
@@ -457,7 +457,7 @@ export function RequestsPage() {
                   />
 
                   {linkedReq && modalControls && (
-                    <div className="no-print mt-4 border-t border-[#DDE4EF] pt-4 dark:border-[#24344D]">
+                    <div className="no-print mt-4 border-t border-[#DDE4EF] pt-4 dark:border-[#313D45]">
                       {modalControls.hint && (
                         <p className="mb-2.5 text-xs font-semibold text-[#5D6B82] dark:text-slate-400">
                           {modalControls.hint}
@@ -515,7 +515,7 @@ export function RequestsPage() {
           aria-modal="true"
           aria-labelledby="request-edit-note-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <h2
               id="request-edit-note-title"
               className="text-base font-extrabold text-[#14233A] dark:text-white"
@@ -542,7 +542,7 @@ export function RequestsPage() {
                     if (editNoteError) setEditNoteError('');
                   }}
                   placeholder="مثال: يرجى تحديث تخصص المشروع ومراجعة أرقام هواتف الطلاب..."
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
                 {editNoteError && (
                   <p role="alert" className="mt-1 text-xs font-bold text-[#C8372D] dark:text-red-300">
@@ -555,7 +555,7 @@ export function RequestsPage() {
                 <button
                   type="button"
                   onClick={() => setEditNoteTargetId(null)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300"
                 >
                   إلغاء
                 </button>

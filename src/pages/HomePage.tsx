@@ -212,7 +212,7 @@ export function HomePage() {
             {unacknowledgedConflicts.map((c) => (
               <div
                 key={c.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/85 px-3 py-2 text-[#14233A] dark:bg-[#0F1829] dark:text-slate-100"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/85 px-3 py-2 text-[#14233A] dark:bg-[#2A3942] dark:text-slate-100"
               >
                 <span>{c.details}</span>
                 {!isPreviewMode && (
@@ -237,7 +237,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={() => navigate(`${portalPrefix}/tasks`)}
-            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32]"
+            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33]"
           >
             <div>
               <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -256,7 +256,7 @@ export function HomePage() {
             type="button"
             disabled={!can('requests.manage')}
             onClick={() => navigate(`${portalPrefix}/requests`)}
-            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 disabled:cursor-default disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32]"
+            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 disabled:cursor-default disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33]"
           >
             <div>
               <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -279,7 +279,7 @@ export function HomePage() {
               !can('submissions.decide')
             }
             onClick={() => navigate(`${portalPrefix}/submissions`)}
-            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 disabled:cursor-default disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32]"
+            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 disabled:cursor-default disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33]"
           >
             <div>
               <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -298,7 +298,7 @@ export function HomePage() {
             type="button"
             disabled={!can('chat.use')}
             onClick={() => navigate(`${portalPrefix}/chat`)}
-            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 disabled:cursor-default disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32]"
+            className="flex items-center justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 text-right shadow-xs transition-colors hover:border-[#1F5FAE]/50 disabled:cursor-default disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33]"
           >
             <div>
               <p className="text-xs font-bold text-[#5D6B82] dark:text-slate-400">
@@ -326,9 +326,9 @@ export function HomePage() {
         {/* Supervised Teams Progress Table */}
         <section
           aria-label="تقدم الفرق المُشرف عليها"
-          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
-          <div className="flex items-center justify-between border-b border-[#DDE4EF] px-5 py-4 dark:border-[#24344D]">
+          <div className="flex items-center justify-between border-b border-[#DDE4EF] px-5 py-4 dark:border-[#313D45]">
             <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
               تقدم الفرق المُشرف عليها
             </h2>
@@ -343,7 +343,7 @@ export function HomePage() {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] text-right text-sm">
-              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                 <tr>
                   <th className="px-4 py-3">كود الفريق</th>
                   <th className="px-4 py-3">عنوان المشروع</th>
@@ -352,11 +352,11 @@ export function HomePage() {
                   <th className="px-4 py-3">الحالة</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                 {teamsSummary.map((team) => (
                   <tr
                     key={team.id}
-                    className="transition-colors hover:bg-[#F3F6FB]/60 dark:hover:bg-[#1B2A44]/50"
+                    className="transition-colors hover:bg-[#F3F6FB]/60 dark:hover:bg-[#374248]/50"
                   >
                     <td className="font-code px-4 py-3.5 text-xs font-bold text-[#1F5FAE] dark:text-[#60A5FA]">
                       {team.code}
@@ -393,7 +393,7 @@ export function HomePage() {
         {/* Doctor Team Members Management */}
         <section
           aria-label="إدارة أعضاء الفريق والقيادة"
-          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -410,7 +410,7 @@ export function HomePage() {
                 aria-label="اختيار الفريق لإدارة أعضائه"
                 value={effectiveMgmtTeamId}
                 onChange={(e) => setMgmtTeamId(e.target.value)}
-                className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               >
                 {state.teams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -438,7 +438,7 @@ export function HomePage() {
               لا يوجد طلاب مسجلون في هذا الفريق حالياً.
             </p>
           ) : (
-            <ul className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+            <ul className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
               {mgmtTeamStudents.map((stu) => {
                 const isTeamLeader = stu.id === mgmtTeam?.leaderId || stu.role === 'leader';
                 return (
@@ -482,9 +482,9 @@ export function HomePage() {
         <section
           aria-label="سجل عضوية الطلاب"
           data-testid="membership-history-section"
-          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
-          <div className="flex items-center gap-2 border-b border-[#DDE4EF] px-5 py-4 dark:border-[#24344D]">
+          <div className="flex items-center gap-2 border-b border-[#DDE4EF] px-5 py-4 dark:border-[#313D45]">
             <History className="h-4 w-4 text-[#1F5FAE] dark:text-[#60A5FA]" aria-hidden="true" />
             <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
               سجل عضوية الطلاب
@@ -498,7 +498,7 @@ export function HomePage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-right text-xs">
-                <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+                <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                   <tr>
                     <th className="px-4 py-3">الطالب</th>
                     <th className="px-4 py-3">الفريق</th>
@@ -509,11 +509,11 @@ export function HomePage() {
                     <th className="px-4 py-3">تاريخ المغادرة</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+                <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                   {(state.membershipHistory ?? []).slice(0, 15).map((entry) => {
                     const meta = MEMBERSHIP_ACTION_META[entry.action];
                     return (
-                      <tr key={entry.id} className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#1B2A44]/40">
+                      <tr key={entry.id} className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#374248]/40">
                         <td className="px-4 py-3 font-bold text-[#14233A] dark:text-white">
                           {entry.studentName}{' '}
                           <span className="tabular-nums font-normal text-[#5D6B82] dark:text-slate-400">
@@ -661,7 +661,7 @@ export function HomePage() {
                   setLeaveReason('');
                   setLeaveModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8372D]/40 bg-white px-4 py-2.5 text-xs font-bold text-[#C8372D] shadow-xs transition-colors hover:bg-[#C8372D] hover:text-white disabled:opacity-50 dark:border-red-500/40 dark:bg-[#131E32] dark:text-red-300"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8372D]/40 bg-white px-4 py-2.5 text-xs font-bold text-[#C8372D] shadow-xs transition-colors hover:bg-[#C8372D] hover:text-white disabled:opacity-50 dark:border-red-500/40 dark:bg-[#202C33] dark:text-red-300"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>طلب ترك الفريق</span>
@@ -674,7 +674,7 @@ export function HomePage() {
               type="button"
               disabled={isPreviewMode}
               onClick={() => setLeaderBlockedOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8372D]/40 bg-white px-4 py-2.5 text-xs font-bold text-[#C8372D] shadow-xs transition-colors hover:bg-[#C8372D] hover:text-white disabled:opacity-50 dark:border-red-500/40 dark:bg-[#131E32] dark:text-red-300"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#C8372D]/40 bg-white px-4 py-2.5 text-xs font-bold text-[#C8372D] shadow-xs transition-colors hover:bg-[#C8372D] hover:text-white disabled:opacity-50 dark:border-red-500/40 dark:bg-[#202C33] dark:text-red-300"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>طلب ترك الفريق</span>
@@ -711,7 +711,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() => markLeaderNoticeRead(n.id)}
-                  className="rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#1F5FAE] shadow-2xs hover:underline dark:bg-[#0F1829] dark:text-[#60A5FA]"
+                  className="rounded-lg bg-white px-3 py-1 text-[11px] font-bold text-[#1F5FAE] shadow-2xs hover:underline dark:bg-[#2A3942] dark:text-[#60A5FA]"
                 >
                   تحديد كمقروء
                 </button>
@@ -724,7 +724,7 @@ export function HomePage() {
       {/* 3 Primary Metric Cards */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {/* Progress Ring Card */}
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
           <div>
             <h2 className="text-sm font-extrabold text-[#14233A] dark:text-white">
               {canViewAllTasks ? 'تقدم الفريق الكلي' : 'تقدم مهامي'}
@@ -746,7 +746,7 @@ export function HomePage() {
         </div>
 
         {/* Completed Count Card */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+        <div className="flex flex-col justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-extrabold text-[#14233A] dark:text-white">
               المهام المكتملة
@@ -769,7 +769,7 @@ export function HomePage() {
         </div>
 
         {/* Next Deadline Card */}
-        <div className="flex flex-col justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+        <div className="flex flex-col justify-between rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-extrabold text-[#14233A] dark:text-white">
               الموعد النهائي القادم
@@ -810,7 +810,7 @@ export function HomePage() {
       {/* Next Approved Meeting Card */}
       <section
         aria-label="الاجتماع القادم"
-        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
       >
         {nextMeeting ? (
           <>
@@ -865,7 +865,7 @@ export function HomePage() {
       {effectiveUser.role === 'leader' && activeTeam && (
         <section
           aria-label="أعضاء الفريق وإدارة القيادة"
-          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -887,7 +887,7 @@ export function HomePage() {
             </button>
           </div>
 
-          <ul className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+          <ul className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
             {leaderTeamStudents.map((stu) => {
               const isSelfLeader = stu.id === activeTeam.leaderId || stu.id === effectiveUser.id;
               return (
@@ -928,7 +928,7 @@ export function HomePage() {
       )}
 
       {/* Recent Tasks Preview */}
-      <section className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+      <section className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
             {canViewAllTasks ? 'أحدث مهام الفريق' : 'أحدث المهام المسندة إليك'}
@@ -955,7 +955,7 @@ export function HomePage() {
             return (
               <div
                 key={task.id}
-                className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 p-4 dark:border-[#24344D] dark:bg-[#0F1829]"
+                className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 p-4 dark:border-[#313D45] dark:bg-[#2A3942]"
               >
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span className="font-bold text-[#1F5FAE] dark:text-[#60A5FA]">
@@ -991,7 +991,7 @@ export function HomePage() {
           aria-modal="true"
           aria-labelledby="leave-team-modal-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <div className="flex items-center justify-between">
               <h2
                 id="leave-team-modal-title"
@@ -1028,7 +1028,7 @@ export function HomePage() {
                     if (leaveError) setLeaveError('');
                   }}
                   placeholder="اكتب سبب رغبتك في ترك الفريق..."
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
                 {leaveError && (
                   <p role="alert" className="mt-1 text-xs font-bold text-[#C8372D] dark:text-red-300">
@@ -1041,7 +1041,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() => setLeaveModalOpen(false)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300"
                 >
                   إلغاء
                 </button>
@@ -1065,7 +1065,7 @@ export function HomePage() {
           aria-modal="true"
           aria-labelledby="leader-leave-blocked-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <h2
               id="leader-leave-blocked-title"
               className="text-base font-extrabold text-[#C8372D] dark:text-red-300"
@@ -1079,7 +1079,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setLeaderBlockedOpen(false)}
-                className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300"
               >
                 إغلاق
               </button>
@@ -1156,7 +1156,7 @@ function TransferLeadershipModal({
       aria-modal="true"
       aria-labelledby="transfer-leadership-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+      <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-center justify-between">
           <h2
             id="transfer-leadership-title"
@@ -1195,7 +1195,7 @@ function TransferLeadershipModal({
                 id="transfer-leader-select"
                 value={selectedLeaderId}
                 onChange={(e) => onChangeLeader(e.target.value)}
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               >
                 {candidates.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -1210,7 +1210,7 @@ function TransferLeadershipModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+              className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300"
             >
               إلغاء
             </button>
@@ -1252,7 +1252,7 @@ function NotificationsPanel({
   return (
     <section
       aria-label="إشعارات التسليمات الجديدة"
-      className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+      className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -1280,7 +1280,7 @@ function NotificationsPanel({
           لا توجد إشعارات تسليم جديدة حالياً.
         </p>
       ) : (
-        <ul className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+        <ul className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
           {notifications.slice(0, 4).map((n) => {
             const isRead = n.readByIds.includes(currentUserId);
             return (

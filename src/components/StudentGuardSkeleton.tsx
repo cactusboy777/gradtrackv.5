@@ -6,9 +6,9 @@ export function StudentGuardSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="جاري التحقق من صلاحية الوصول"
-      className="flex min-h-screen items-center justify-center bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#0B1220] dark:text-[#E8EEF7]"
+      className="flex min-h-screen items-center justify-center bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#111B21] dark:text-[#E9EDEF]"
     >
-      <div className="w-full max-w-lg rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-sm sm:p-8 dark:border-[#24344D] dark:bg-[#131E32]">
+      <div className="w-full max-w-lg rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-sm sm:p-8 dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-center justify-between gap-3">
           <div className="h-4 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
           <div className="h-9 w-24 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-700" />

@@ -99,7 +99,7 @@ export function MeetingsPage() {
               id="meetings-team-select"
               value={activeTeamId}
               onChange={(e) => setActiveTeamId(e.target.value)}
-              className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+              className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
             >
               {supervisedTeams.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -115,7 +115,7 @@ export function MeetingsPage() {
       {canAdd && (
         <section
           aria-label="نموذج إضافة اجتماع"
-          className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
             {canApprove ? 'إضافة اجتماع جديد' : 'إضافة مقترح اجتماع'}
@@ -137,7 +137,7 @@ export function MeetingsPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="مثال: مراجعة اختبار الأداء"
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
 
@@ -154,7 +154,7 @@ export function MeetingsPage() {
                   disabled={isPreviewMode}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="tabular-nums w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="tabular-nums w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
 
@@ -176,7 +176,7 @@ export function MeetingsPage() {
                     if (formError) setFormError('');
                   }}
                   placeholder="https://meet.google.com/abc-defg-hij"
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-left text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-left text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
             </div>
@@ -205,7 +205,7 @@ export function MeetingsPage() {
       {/* Meetings List */}
       <section aria-label="قائمة الاجتماعات" className="space-y-4">
         {visibleMeetings.length === 0 ? (
-          <div className="rounded-xl border border-[#DDE4EF] bg-white p-8 text-center text-sm text-[#5D6B82] dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-400">
+          <div className="rounded-xl border border-[#DDE4EF] bg-white p-8 text-center text-sm text-[#5D6B82] dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-400">
             لا توجد اجتماعات مجدولة لهذا الفريق حالياً.
           </div>
         ) : (
@@ -216,7 +216,7 @@ export function MeetingsPage() {
             return (
               <article
                 key={meeting.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
               >
                 <div className="flex items-start gap-4">
                   <div

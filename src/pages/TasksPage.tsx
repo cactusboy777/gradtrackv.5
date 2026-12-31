@@ -127,7 +127,7 @@ export function TasksPage() {
                   setActiveTeamId(e.target.value);
                   setAssigneeFilter('all');
                 }}
-                className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
               >
                 {supervisedTeams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -150,7 +150,7 @@ export function TasksPage() {
                 id="assignee-filter"
                 value={assigneeFilter}
                 onChange={(e) => setAssigneeFilter(e.target.value)}
-                className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
               >
                 <option value="all">كل أعضاء الفريق</option>
                 <option value="__unassigned">غير مسند</option>
@@ -185,17 +185,17 @@ export function TasksPage() {
             <section
               key={col.status}
               aria-label={col.title}
-              className="flex flex-col rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+              className="flex flex-col rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
             >
-              <div className="mb-4 flex items-center justify-between border-b border-[#DDE4EF] pb-3 dark:border-[#24344D]">
+              <div className="mb-4 flex items-center justify-between border-b border-[#DDE4EF] pb-3 dark:border-[#313D45]">
                 <h2 className={`text-sm font-extrabold ${col.accentClass}`}>{col.title}</h2>
-                <span className="tabular-nums flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F3F6FB] px-2 text-xs font-bold text-[#5D6B82] dark:bg-[#0F1829] dark:text-slate-300">
+                <span className="tabular-nums flex h-6 min-w-6 items-center justify-center rounded-full bg-[#F3F6FB] px-2 text-xs font-bold text-[#5D6B82] dark:bg-[#2A3942] dark:text-slate-300">
                   {columnTasks.length}
                 </span>
               </div>
 
               {columnTasks.length === 0 ? (
-                <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[#DDE4EF] p-6 text-center text-xs text-[#5D6B82] dark:border-[#24344D] dark:text-slate-400">
+                <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[#DDE4EF] p-6 text-center text-xs text-[#5D6B82] dark:border-[#313D45] dark:text-slate-400">
                   لا توجد مهام في هذا العمود
                 </div>
               ) : (
@@ -271,7 +271,7 @@ function TaskCard({
   const priority = PRIORITY_STYLES[task.priority];
 
   return (
-    <article className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-3.5 transition-colors hover:border-[#1F5FAE]/40 dark:border-[#24344D] dark:bg-[#0F1829]">
+    <article className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-3.5 transition-colors hover:border-[#1F5FAE]/40 dark:border-[#313D45] dark:bg-[#2A3942]">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${priority.className}`}>
           {priority.label}
@@ -291,7 +291,7 @@ function TaskCard({
         {task.description}
       </p>
 
-      <div className="mt-3 border-t border-[#DDE4EF] pt-2.5 text-xs font-medium text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300">
+      <div className="mt-3 border-t border-[#DDE4EF] pt-2.5 text-xs font-medium text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300">
         <span>المسند إليه: </span>
         <span className="font-bold text-[#14233A] dark:text-white">{assigneeName}</span>
       </div>

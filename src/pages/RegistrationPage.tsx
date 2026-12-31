@@ -286,7 +286,7 @@ export function RegistrationPage() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#DDE4EF] bg-white px-4 py-2.5 text-xs font-bold text-[#14233A] shadow-xs transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-200"
+          className="inline-flex items-center gap-2 rounded-xl border border-[#DDE4EF] bg-white px-4 py-2.5 text-xs font-bold text-[#14233A] shadow-xs transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-200"
         >
           <Printer className="h-4 w-4" aria-hidden="true" />
           <span>طباعة / تصدير PDF</span>

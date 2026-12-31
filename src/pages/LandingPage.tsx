@@ -53,13 +53,13 @@ export function LandingPage() {
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#0B1220] dark:text-[#E8EEF7]">
+    <div className="flex min-h-screen flex-col justify-between bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#111B21] dark:text-[#E9EDEF]">
       <div className="mx-auto flex w-full max-w-6xl justify-end">
         <button
           type="button"
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
-          className="flex h-10 items-center gap-2 rounded-xl border border-[#DDE4EF] bg-white px-3.5 text-xs font-semibold text-[#5D6B82] shadow-xs transition-colors hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-300 dark:hover:text-white"
+          className="flex h-10 items-center gap-2 rounded-xl border border-[#DDE4EF] bg-white px-3.5 text-xs font-semibold text-[#5D6B82] shadow-xs transition-colors hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-300 dark:hover:text-white"
         >
           {theme === 'dark' ? (
             <>
@@ -102,7 +102,7 @@ export function LandingPage() {
                 key={portal.role}
                 type="button"
                 onClick={() => navigate(`/login/${portal.role}`)}
-                className="group flex flex-col justify-between rounded-xl border border-[#DDE4EF] bg-white p-6 text-right shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1F5FAE]/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#131E32] dark:hover:border-[#4C8FE3]"
+                className="group flex flex-col justify-between rounded-xl border border-[#DDE4EF] bg-white p-6 text-right shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#1F5FAE]/50 hover:shadow-md focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#202C33] dark:hover:border-[#4C8FE3]"
               >
                 <div>
                   <div
@@ -118,7 +118,7 @@ export function LandingPage() {
                   </p>
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-[#DDE4EF] pt-4 text-sm font-bold text-[#1F5FAE] dark:border-[#24344D] dark:text-[#60A5FA]">
+                <div className="mt-6 flex items-center justify-between border-t border-[#DDE4EF] pt-4 text-sm font-bold text-[#1F5FAE] dark:border-[#313D45] dark:text-[#60A5FA]">
                   <span>{portal.cta}</span>
                   <ArrowLeft
                     className="h-4 w-4 transition-transform group-hover:-translate-x-1"

@@ -78,7 +78,7 @@ export function AdminRegistrationsPage() {
       </div>
 
       {/* Registrations Table */}
-      <section className="no-print overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+      <section className="no-print overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
         {state.registrations.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 p-10 text-center text-sm text-[#5D6B82] dark:text-slate-400">
             <ClipboardCheck className="h-7 w-7 opacity-60" aria-hidden="true" />
@@ -87,7 +87,7 @@ export function AdminRegistrationsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-right text-sm">
-              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                 <tr>
                   <th className="px-4 py-3">رقم المشروع</th>
                   <th className="px-4 py-3">اسم المشروع</th>
@@ -98,14 +98,14 @@ export function AdminRegistrationsPage() {
                   <th className="px-4 py-3">الإجراءات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                 {state.registrations.map((reg) => {
                   const badge = REGISTRATION_STATUS_META[reg.status];
                   const studentCount = reg.students.filter((s) => s.userId || s.studentCode.trim()).length;
                   return (
                     <tr
                       key={reg.id}
-                      className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#1B2A44]/40"
+                      className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#374248]/40"
                     >
                       <td className="font-code tabular-nums px-4 py-3.5 text-xs font-bold text-[#1F5FAE] dark:text-[#60A5FA]">
                         {reg.projectNumber}
@@ -134,7 +134,7 @@ export function AdminRegistrationsPage() {
                           <button
                             type="button"
                             onClick={() => openRegistration(reg, false)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#14233A] hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#14233A] hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200"
                           >
                             <Eye className="h-3 w-3" aria-hidden="true" />
                             <span>عرض</span>
@@ -162,9 +162,9 @@ export function AdminRegistrationsPage() {
       {selectedReg && draft && (
         <section
           aria-label="تفاصيل استمارة التسجيل"
-          className="space-y-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="space-y-4 rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
-          <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] pb-3 dark:border-[#24344D]">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] pb-3 dark:border-[#313D45]">
             <div>
               <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
                 {editMode ? 'تعديل استمارة التسجيل:' : 'عرض استمارة التسجيل:'}{' '}
@@ -176,7 +176,7 @@ export function AdminRegistrationsPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE4EF] px-3 py-1.5 text-xs font-bold text-[#14233A] hover:border-[#1F5FAE] dark:border-[#24344D] dark:text-slate-200"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#DDE4EF] px-3 py-1.5 text-xs font-bold text-[#14233A] hover:border-[#1F5FAE] dark:border-[#313D45] dark:text-slate-200"
               >
                 <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>طباعة</span>
@@ -207,7 +207,7 @@ export function AdminRegistrationsPage() {
 
           <form onSubmit={handleSave} noValidate className="space-y-4">
             {editMode && (
-              <div className="no-print grid grid-cols-1 gap-4 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/70 p-4 sm:grid-cols-2 dark:border-[#24344D] dark:bg-[#0F1829]">
+              <div className="no-print grid grid-cols-1 gap-4 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/70 p-4 sm:grid-cols-2 dark:border-[#313D45] dark:bg-[#2A3942]">
                 <div>
                   <label
                     htmlFor="admin-reg-status"
@@ -219,7 +219,7 @@ export function AdminRegistrationsPage() {
                     id="admin-reg-status"
                     value={draftStatus}
                     onChange={(e) => setDraftStatus(e.target.value as RegistrationStatus)}
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
                   >
                     <option value="pending">بانتظار الاعتماد</option>
                     <option value="approved">معتمدة</option>
@@ -240,7 +240,7 @@ export function AdminRegistrationsPage() {
                     value={draftNote}
                     onChange={(e) => setDraftNote(e.target.value)}
                     placeholder="ملاحظة إدارية أو توجيه..."
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
                   />
                 </div>
               </div>
@@ -270,7 +270,7 @@ export function AdminRegistrationsPage() {
                 <button
                   type="button"
                   onClick={() => openRegistration(selectedReg, false)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300"
                 >
                   إلغاء
                 </button>

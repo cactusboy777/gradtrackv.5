@@ -35,6 +35,7 @@ import {
   isStudentActive,
 } from '../data/projectStore';
 import { getPortalHomePath, getRoleBadgeLabel } from '../utils/formatArabic';
+import { AVATARS_BUCKET, getPrivateFileSignedUrl } from '../data/supabaseSync';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface NavItem {
@@ -190,6 +191,26 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
   } = useStore();
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [myAvatarUrl, setMyAvatarUrl] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const avatarPath = currentUser?.avatarPath;
+    if (!avatarPath) {
+      setMyAvatarUrl(null);
+      return;
+    }
+    let cancelled = false;
+    void getPrivateFileSignedUrl(AVATARS_BUCKET, avatarPath, 3600)
+      .then((next) => {
+        if (!cancelled) setMyAvatarUrl(next);
+      })
+      .catch(() => {
+        if (!cancelled) setMyAvatarUrl(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser?.avatarPath]);
 
   if (!currentUser || !effectiveUser) return null;
 
@@ -220,13 +241,13 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
         aria-label="إشعارات المهام"
         aria-expanded={notifOpen}
         title="إشعارات اليوم النهائي للتسليم"
-        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:text-slate-300 dark:hover:bg-slate-800"
+        className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:text-slate-300 dark:hover:bg-slate-800"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         {unreadTaskNotifCount > 0 && (
           <span
             data-testid="task-notif-badge"
-            className="tabular-nums absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A623] px-1 text-[10px] font-extrabold text-[#14233A] dark:bg-[#F5A623] dark:text-[#0B1220]"
+            className="tabular-nums absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F5A623] px-1 text-[10px] font-extrabold text-[#14233A] dark:bg-[#F5A623] dark:text-[#111B21]"
           >
             {unreadTaskNotifCount > 9 ? '9+' : unreadTaskNotifCount}
           </span>
@@ -244,11 +265,11 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
           <div
             role="region"
             aria-label="قائمة إشعارات المهام"
-            className={`absolute left-0 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#DDE4EF] bg-white text-right shadow-xl dark:border-[#24344D] dark:bg-[#131E32] ${
+            className={`absolute left-0 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[#DDE4EF] bg-white text-right shadow-xl dark:border-[#313D45] dark:bg-[#202C33] ${
               placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
             }`}
           >
-            <div className="flex items-center justify-between border-b border-[#DDE4EF] px-3.5 py-2.5 dark:border-[#24344D]">
+            <div className="flex items-center justify-between border-b border-[#DDE4EF] px-3.5 py-2.5 dark:border-[#313D45]">
               <span className="text-xs font-extrabold text-[#14233A] dark:text-white">
                 إشعارات اليوم النهائي للتسليم
               </span>
@@ -264,7 +285,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
                 لا توجد إشعارات مهام حالياً.
               </p>
             ) : (
-              <ul className="max-h-72 divide-y divide-[#DDE4EF] overflow-y-auto dark:divide-[#24344D]">
+              <ul className="max-h-72 divide-y divide-[#DDE4EF] overflow-y-auto dark:divide-[#313D45]">
                 {myTaskNotifications.slice(0, 8).map((n) => (
                   <li
                     key={n.id}
@@ -298,7 +319,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
               </ul>
             )}
 
-            <div className="border-t border-[#DDE4EF] p-2.5 dark:border-[#24344D]">
+            <div className="border-t border-[#DDE4EF] p-2.5 dark:border-[#313D45]">
               <button
                 type="button"
                 onClick={() => {
@@ -323,9 +344,9 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
       : state.loginNotices.filter((n) => n.userId === currentUser.id && !n.dismissed);
 
   return (
-    <div className="min-h-screen bg-[#F3F6FB] text-[#14233A] dark:bg-[#0B1220] dark:text-[#E8EEF7]">
+    <div className="min-h-screen bg-[#F3F6FB] text-[#14233A] dark:bg-[#111B21] dark:text-[#E9EDEF]">
       {/* Mobile Top Header */}
-      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-[#DDE4EF] bg-white px-4 py-2.5 md:hidden dark:border-[#24344D] dark:bg-[#131E32]">
+      <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-[#DDE4EF] bg-white px-4 py-2.5 md:hidden dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-center gap-2.5">
           <div className="rounded-lg bg-white p-1">
             <img
@@ -344,7 +365,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:text-slate-300 dark:hover:bg-slate-800"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {theme === 'dark' ? (
               <Sun className="h-4 w-4" aria-hidden="true" />
@@ -356,7 +377,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={logout}
             aria-label="تسجيل الخروج"
-            className="flex h-10 items-center gap-1.5 rounded-xl border border-[#DDE4EF] px-3 text-xs font-semibold text-[#C8372D] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-[#C8372D] dark:border-[#24344D] dark:text-red-400 dark:hover:bg-red-950/30"
+            className="flex h-10 items-center gap-1.5 rounded-xl border border-[#DDE4EF] px-3 text-xs font-semibold text-[#C8372D] hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-[#C8372D] dark:border-[#313D45] dark:text-red-400 dark:hover:bg-red-950/30"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>خروج</span>
@@ -368,10 +389,10 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
         {/* Desktop Right-Side Sidebar */}
         <aside
           aria-label="القائمة الرئيسية للبوابة"
-          className="no-print hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-l md:border-[#DDE4EF] md:bg-white md:dark:border-[#24344D] md:dark:bg-[#131E32]"
+          className="no-print hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-l md:border-[#DDE4EF] md:bg-white md:dark:border-[#313D45] md:dark:bg-[#202C33]"
         >
           {/* Logo on white background */}
-          <div className="border-b border-[#DDE4EF] p-5 text-center dark:border-[#24344D]">
+          <div className="border-b border-[#DDE4EF] p-5 text-center dark:border-[#313D45]">
             <div className="mx-auto inline-flex items-center justify-center rounded-xl bg-white px-3 py-2 shadow-xs">
               <img
                 src="/assets/egi-logo.png"
@@ -415,7 +436,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
                       ? 'cursor-not-allowed text-[#5D6B82]/50 opacity-55 dark:text-slate-500'
                       : isActive
                       ? 'bg-[#1F5FAE] text-white shadow-xs'
-                      : 'text-[#5D6B82] hover:bg-[#F3F6FB] hover:text-[#14233A] dark:text-slate-300 dark:hover:bg-[#1B2A44] dark:hover:text-white'
+                      : 'text-[#5D6B82] hover:bg-[#F3F6FB] hover:text-[#14233A] dark:text-slate-300 dark:hover:bg-[#374248] dark:hover:text-white'
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-3">
@@ -432,7 +453,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
 
             {/* Admin "View As" Switcher in Sidebar */}
             {isAdminAccount && (
-              <div className="mt-4 border-t border-[#DDE4EF] pt-4 dark:border-[#24344D]">
+              <div className="mt-4 border-t border-[#DDE4EF] pt-4 dark:border-[#313D45]">
                 <label
                   htmlFor="admin-view-as-select"
                   className="mb-1.5 flex items-center gap-1.5 px-1 text-[11px] font-bold text-[#5D6B82] dark:text-slate-400"
@@ -451,7 +472,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
                       startPreview(val);
                     }
                   }}
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 >
                   <option value="">لوحة السوبر أدمن</option>
                   <option value="student">معاينة: بوابة الطالب</option>
@@ -463,7 +484,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Sidebar User Footer */}
-          <div className="border-t border-[#DDE4EF] p-4 dark:border-[#24344D]">
+          <div className="border-t border-[#DDE4EF] p-4 dark:border-[#313D45]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div
@@ -473,10 +494,18 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
                       : 'bg-[#1F5FAE]/12 text-[#1F5FAE] dark:bg-[#1F5FAE]/30 dark:text-[#60A5FA]'
                   }`}
                 >
-                  {initialChar}
+                  {myAvatarUrl ? (
+                    <img
+                      src={myAvatarUrl}
+                      alt={`صورة ${currentUser.name}`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initialChar
+                  )}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-[#14233A] dark:text-[#E8EEF7]">
+                  <p className="truncate text-sm font-bold text-[#14233A] dark:text-[#E9EDEF]">
                     {currentUser.name}
                   </p>
                   <p className="tabular-nums truncate text-xs text-[#5D6B82] dark:text-slate-400">
@@ -494,7 +523,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'تفعيل الوضع الفاتح' : 'تفعيل الوضع الداكن'}
                 title={theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن'}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-[#F3F6FB] hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:text-slate-300 dark:hover:bg-[#1B2A44]"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#DDE4EF] text-[#5D6B82] transition-colors hover:bg-[#F3F6FB] hover:text-[#14233A] focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:text-slate-300 dark:hover:bg-[#374248]"
               >
                 {theme === 'dark' ? (
                   <Sun className="h-4 w-4" aria-hidden="true" />
@@ -507,7 +536,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={logout}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#C8372D] transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-[#C8372D] dark:border-[#24344D] dark:text-red-400 dark:hover:bg-red-950/30"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#C8372D] transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-[#C8372D] dark:border-[#313D45] dark:text-red-400 dark:hover:bg-red-950/30"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>تسجيل الخروج</span>
@@ -616,7 +645,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
             {children}
           </main>
 
-          <footer className="no-print mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#DDE4EF]/80 px-4 py-4 text-xs text-[#5D6B82] sm:px-6 lg:px-8 dark:border-[#24344D] dark:text-slate-400">
+          <footer className="no-print mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-[#DDE4EF]/80 px-4 py-4 text-xs text-[#5D6B82] sm:px-6 lg:px-8 dark:border-[#313D45] dark:text-slate-400">
             <span>معهد الجزيرة العالي — نظام إدارة ومتابعة مشاريع التخرج</span>
             <button
               type="button"
@@ -632,7 +661,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="التنقل السفلي"
-        className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#DDE4EF] bg-white px-1 py-1 md:hidden dark:border-[#24344D] dark:bg-[#131E32]"
+        className="no-print fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#DDE4EF] bg-white px-1 py-1 md:hidden dark:border-[#313D45] dark:bg-[#202C33]"
       >
         {navItems.map((item) => {
           const Icon = item.icon;

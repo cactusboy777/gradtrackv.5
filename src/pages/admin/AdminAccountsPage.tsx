@@ -252,7 +252,7 @@ export function AdminAccountsPage() {
       </div>
 
       {/* Search & Filters Bar */}
-      <section className="flex flex-wrap items-center gap-3 rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+      <section className="flex flex-wrap items-center gap-3 rounded-xl border border-[#DDE4EF] bg-white p-4 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="relative min-w-[240px] flex-1">
           <Search
             className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5D6B82]"
@@ -264,7 +264,7 @@ export function AdminAccountsPage() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ابحث بكود الطالب أو الاسم أو البريد..."
             aria-label="البحث بكود الطالب أو الاسم"
-            className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/70 py-2 pr-9 pl-3 text-xs text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+            className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/70 py-2 pr-9 pl-3 text-xs text-[#14233A] placeholder:text-[#5D6B82]/70 focus:border-[#1F5FAE] focus:bg-white focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
           />
         </div>
 
@@ -276,7 +276,7 @@ export function AdminAccountsPage() {
             id="accounts-role-filter"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value as UserRole | 'all')}
-            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
           >
             <option value="all">كل الأدوار</option>
             {ROLE_OPTIONS.map((r) => (
@@ -295,7 +295,7 @@ export function AdminAccountsPage() {
             id="accounts-status-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'disabled')}
-            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+            className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
           >
             <option value="all">الكل</option>
             <option value="active">نشط</option>
@@ -305,10 +305,10 @@ export function AdminAccountsPage() {
       </section>
 
       {/* Accounts Table */}
-      <section className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]">
+      <section className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[960px] text-right text-sm">
-            <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+            <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
               <tr>
                 <th className="px-4 py-3">الكود</th>
                 <th className="px-4 py-3">الاسم</th>
@@ -319,7 +319,7 @@ export function AdminAccountsPage() {
                 <th className="px-4 py-3">الإجراءات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+            <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
               {filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-sm text-[#5D6B82] dark:text-slate-400">
@@ -333,7 +333,7 @@ export function AdminAccountsPage() {
                   return (
                     <tr
                       key={user.id}
-                      className="transition-colors hover:bg-[#F3F6FB]/50 dark:hover:bg-[#1B2A44]/40"
+                      className="transition-colors hover:bg-[#F3F6FB]/50 dark:hover:bg-[#374248]/40"
                     >
                       <td className="font-code tabular-nums px-4 py-3.5 text-xs font-bold text-[#1F5FAE] dark:text-[#60A5FA]">
                         {user.code}
@@ -373,7 +373,7 @@ export function AdminAccountsPage() {
                           <button
                             type="button"
                             onClick={() => openEditModal(user)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#14233A] hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#14233A] hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200"
                           >
                             <Edit3 className="h-3 w-3" aria-hidden="true" />
                             <span>تعديل</span>
@@ -386,7 +386,7 @@ export function AdminAccountsPage() {
                               setRoleTarget({ user, nextRole: user.role });
                               setConfirmRoleChange(false);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#14233A] hover:border-[#1F5FAE] hover:text-[#1F5FAE] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#14233A] hover:border-[#1F5FAE] hover:text-[#1F5FAE] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200"
                           >
                             <UserCheck className="h-3 w-3" aria-hidden="true" />
                             <span>تغيير الدور</span>
@@ -404,7 +404,7 @@ export function AdminAccountsPage() {
                           <button
                             type="button"
                             onClick={() => openResetModal(user)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#5D6B82] hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#5D6B82] hover:border-[#1F5FAE] hover:text-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300"
                           >
                             <KeyRound className="h-3 w-3" aria-hidden="true" />
                             <span>تعيين كلمة المرور</span>
@@ -451,7 +451,7 @@ export function AdminAccountsPage() {
           aria-modal="true"
           aria-labelledby="add-account-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <div className="flex items-center justify-between">
               <h2 id="add-account-title" className="text-lg font-extrabold text-[#14233A] dark:text-white">
                 إضافة حساب جديد
@@ -477,7 +477,7 @@ export function AdminAccountsPage() {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="مثال: أحمد محمد حسن"
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
 
@@ -493,7 +493,7 @@ export function AdminAccountsPage() {
                     value={newCode}
                     onChange={(e) => setNewCode(e.target.value)}
                     placeholder="20220199"
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                   />
                 </div>
                 <div>
@@ -504,7 +504,7 @@ export function AdminAccountsPage() {
                     id="new-acc-role"
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value as UserRole)}
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                   >
                     {ROLE_OPTIONS.map((r) => (
                       <option key={r.value} value={r.value}>
@@ -526,7 +526,7 @@ export function AdminAccountsPage() {
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder="20220199@gazeera.edu.eg"
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
 
@@ -541,12 +541,12 @@ export function AdminAccountsPage() {
                     dir="ltr"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                   />
                   <button
                     type="button"
                     onClick={() => setNewPassword(generateTempPassword())}
-                    className="shrink-0 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/10 dark:border-[#24344D]"
+                    className="shrink-0 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/10 dark:border-[#313D45]"
                   >
                     توليد
                   </button>
@@ -564,7 +564,7 @@ export function AdminAccountsPage() {
                   type="button"
                   disabled={isSaving}
                   onClick={() => setAddOpen(false)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#313D45] dark:text-slate-300"
                 >
                   إلغاء
                 </button>
@@ -589,7 +589,7 @@ export function AdminAccountsPage() {
           aria-modal="true"
           aria-labelledby="edit-account-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <div className="flex items-center justify-between">
               <h2 id="edit-account-title" className="text-lg font-extrabold text-[#14233A] dark:text-white">
                 تعديل بيانات الحساب
@@ -614,7 +614,7 @@ export function AdminAccountsPage() {
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
               <div>
@@ -627,7 +627,7 @@ export function AdminAccountsPage() {
                   dir="ltr"
                   value={editCode}
                   onChange={(e) => setEditCode(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
               <div>
@@ -640,7 +640,7 @@ export function AdminAccountsPage() {
                   dir="ltr"
                   value={editEmail}
                   onChange={(e) => setEditEmail(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
 
@@ -655,7 +655,7 @@ export function AdminAccountsPage() {
                   type="button"
                   disabled={isSaving}
                   onClick={() => setEditUser(null)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#313D45] dark:text-slate-300"
                 >
                   إلغاء
                 </button>
@@ -680,7 +680,7 @@ export function AdminAccountsPage() {
           aria-modal="true"
           aria-labelledby="created-account-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <h2 id="created-account-title" className="text-lg font-extrabold text-[#1D8A5A] dark:text-emerald-300">
               تم إنشاء الحساب بنجاح
             </h2>
@@ -726,7 +726,7 @@ export function AdminAccountsPage() {
           aria-modal="true"
           aria-labelledby="reset-password-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <div className="flex items-center justify-between">
               <h2 id="reset-password-title" className="text-lg font-extrabold text-[#14233A] dark:text-white">
                 إعادة تعيين كلمة مرور: {resetTarget.name}
@@ -793,12 +793,12 @@ export function AdminAccountsPage() {
                     aria-label="كلمة المرور المؤقتة الجديدة"
                     value={resetPassword}
                     onChange={(e) => setResetPassword(e.target.value)}
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                   />
                   <button
                     type="button"
                     onClick={() => setResetPassword(generateTempPassword())}
-                    className="shrink-0 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/10 dark:border-[#24344D]"
+                    className="shrink-0 rounded-xl border border-[#DDE4EF] px-3 py-2 text-xs font-bold text-[#1F5FAE] hover:bg-[#1F5FAE]/10 dark:border-[#313D45]"
                   >
                     توليد
                   </button>
@@ -816,7 +816,7 @@ export function AdminAccountsPage() {
                       setResetTarget(null);
                       setResetPassword('');
                     }}
-                    className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#24344D] dark:text-slate-300"
+                    className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] disabled:opacity-50 dark:border-[#313D45] dark:text-slate-300"
                   >
                     إلغاء
                   </button>
@@ -842,7 +842,7 @@ export function AdminAccountsPage() {
           aria-modal="true"
           aria-labelledby="role-modal-title"
         >
-          <div className="w-full max-w-sm rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-sm rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <h2 id="role-modal-title" className="text-base font-extrabold text-[#14233A] dark:text-white">
               تغيير دور: {roleTarget.user.name}
             </h2>
@@ -857,7 +857,7 @@ export function AdminAccountsPage() {
                   prev ? { ...prev, nextRole: e.target.value as UserRole } : null
                 )
               }
-              className="mt-4 w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+              className="mt-4 w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
             >
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -870,7 +870,7 @@ export function AdminAccountsPage() {
               <button
                 type="button"
                 onClick={() => setRoleTarget(null)}
-                className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300"
               >
                 إلغاء
               </button>
@@ -940,8 +940,8 @@ export function AdminAccountsPage() {
           aria-modal="true"
           aria-labelledby="user-perms-drawer-title"
         >
-          <div className="flex h-full w-full max-w-lg flex-col border-r border-[#DDE4EF] bg-white shadow-2xl dark:border-[#24344D] dark:bg-[#131E32]">
-            <div className="flex items-start justify-between gap-3 border-b border-[#DDE4EF] p-5 dark:border-[#24344D]">
+          <div className="flex h-full w-full max-w-lg flex-col border-r border-[#DDE4EF] bg-white shadow-2xl dark:border-[#313D45] dark:bg-[#202C33]">
+            <div className="flex items-start justify-between gap-3 border-b border-[#DDE4EF] p-5 dark:border-[#313D45]">
               <div>
                 <h2
                   id="user-perms-drawer-title"
@@ -963,7 +963,7 @@ export function AdminAccountsPage() {
               </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-b border-[#DDE4EF] bg-[#F3F6FB]/70 px-5 py-3 dark:border-[#24344D] dark:bg-[#0F1829]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#DDE4EF] bg-[#F3F6FB]/70 px-5 py-3 dark:border-[#313D45] dark:bg-[#2A3942]">
               <span className="text-xs font-semibold text-[#5D6B82] dark:text-slate-300">
                 تجاوزات هذا الحساب:{' '}
                 <strong className="tabular-nums text-[#14233A] dark:text-white">
@@ -975,7 +975,7 @@ export function AdminAccountsPage() {
                   type="button"
                   disabled={Object.keys(drawerUser.permissionOverrides ?? {}).length === 0}
                   onClick={() => adminClearUserOverrides(drawerUser.id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE4EF] bg-white px-3 py-1.5 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-200"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DDE4EF] bg-white px-3 py-1.5 text-xs font-bold text-[#14233A] transition-colors hover:border-[#1F5FAE] hover:text-[#1F5FAE] disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-200"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>مسح التخصيصات</span>
@@ -1007,7 +1007,7 @@ export function AdminAccountsPage() {
                       className={`rounded-xl border p-3.5 ${
                         hasOverride
                           ? 'border-[#F5A623]/60 bg-[#F5A623]/5 dark:border-[#F5A623]/40 dark:bg-[#F5A623]/10'
-                          : 'border-[#DDE4EF] bg-white dark:border-[#24344D] dark:bg-[#0F1829]'
+                          : 'border-[#DDE4EF] bg-white dark:border-[#313D45] dark:bg-[#2A3942]'
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1016,7 +1016,7 @@ export function AdminAccountsPage() {
                             <span className="text-xs font-extrabold text-[#14233A] dark:text-white">
                               {perm.label}
                             </span>
-                            <span className="rounded-md bg-[#F3F6FB] px-2 py-0.5 text-[10px] font-bold text-[#5D6B82] dark:bg-[#131E32] dark:text-slate-400">
+                            <span className="rounded-md bg-[#F3F6FB] px-2 py-0.5 text-[10px] font-bold text-[#5D6B82] dark:bg-[#202C33] dark:text-slate-400">
                               {perm.moduleLabel}
                             </span>
                             {hasOverride && (
@@ -1052,7 +1052,7 @@ export function AdminAccountsPage() {
                               nextOverride
                             );
                           }}
-                          className="rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                          className="rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
                         >
                           <option value="inherit">افتراضي الدور</option>
                           <option value="grant">منح (استثناء)</option>

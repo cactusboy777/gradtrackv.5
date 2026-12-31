@@ -94,8 +94,8 @@ export function LoginPage({ role }: { role: UserRole }) {
       : 'student';
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#0B1220] dark:text-[#E8EEF7]">
-      <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-sm sm:p-8 dark:border-[#24344D] dark:bg-[#131E32]">
+    <div className="flex min-h-screen items-center justify-center bg-[#F3F6FB] px-4 py-8 text-[#14233A] dark:bg-[#111B21] dark:text-[#E9EDEF]">
+      <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-sm sm:p-8 dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-center justify-between gap-2 text-xs">
           <button
             type="button"
@@ -151,7 +151,7 @@ export function LoginPage({ role }: { role: UserRole }) {
                   setIdentifier(e.target.value);
                   if (errorMsg) setErrorMsg('');
                 }}
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white py-2.5 pr-10 pl-3 text-left text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white py-2.5 pr-10 pl-3 text-left text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               />
             </div>
           </div>
@@ -175,7 +175,7 @@ export function LoginPage({ role }: { role: UserRole }) {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white py-2.5 pr-10 pl-10 text-left text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white py-2.5 pr-10 pl-10 text-left text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               />
               <button
                 type="button"

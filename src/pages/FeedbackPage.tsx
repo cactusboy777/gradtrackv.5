@@ -61,7 +61,7 @@ export function FeedbackPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-[#DDE4EF] bg-white p-1 dark:border-[#24344D] dark:bg-[#131E32]">
+        <div className="flex items-center gap-1 rounded-xl border border-[#DDE4EF] bg-white p-1 dark:border-[#313D45] dark:bg-[#202C33]">
           {(
             [
               { id: 'all', label: 'الكل' },
@@ -89,7 +89,7 @@ export function FeedbackPage() {
       {canWrite && (
         <section
           aria-label="إضافة ملاحظة جديدة"
-          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
             إضافة توجيه أو ملاحظة للفريق
@@ -108,7 +108,7 @@ export function FeedbackPage() {
                   disabled={isPreviewMode}
                   value={targetType}
                   onChange={(e) => setTargetType(e.target.value as 'submission' | 'task')}
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 >
                   <option value="submission">ملف تسليم</option>
                   <option value="task">مهمة</option>
@@ -128,7 +128,7 @@ export function FeedbackPage() {
                   value={targetTitle}
                   onChange={(e) => setTargetTitle(e.target.value)}
                   placeholder="مثال: ملف: تصميم قاعدة البيانات"
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
             </div>
@@ -146,7 +146,7 @@ export function FeedbackPage() {
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="اكتب التوجيه الأكاديمي للفريق..."
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               />
             </div>
             {formError && (
@@ -167,7 +167,7 @@ export function FeedbackPage() {
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[#DDE4EF] bg-white p-8 text-center text-sm text-[#5D6B82] dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-400">
+        <div className="rounded-xl border border-[#DDE4EF] bg-white p-8 text-center text-sm text-[#5D6B82] dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-400">
           لا توجد ملاحظات مطابقة للتصفية الحالية.
         </div>
       ) : (
@@ -175,7 +175,7 @@ export function FeedbackPage() {
           {filtered.map((fb) => (
             <article
               key={fb.id}
-              className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+              className="rounded-xl border border-[#DDE4EF] bg-white p-5 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -209,7 +209,7 @@ export function FeedbackPage() {
                 </span>
               </div>
 
-              <p className="mt-4 border-t border-[#DDE4EF] pt-3.5 text-sm leading-relaxed text-[#14233A] dark:border-[#24344D] dark:text-slate-200">
+              <p className="mt-4 border-t border-[#DDE4EF] pt-3.5 text-sm leading-relaxed text-[#14233A] dark:border-[#313D45] dark:text-slate-200">
                 {fb.comment}
               </p>
 
@@ -220,7 +220,7 @@ export function FeedbackPage() {
                   onClick={() => toggleFeedbackResolved(fb.id)}
                   className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] ${
                     fb.resolved
-                      ? 'border border-[#DDE4EF] bg-[#F3F6FB] text-[#5D6B82] hover:text-[#14233A] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300 dark:hover:text-white'
+                      ? 'border border-[#DDE4EF] bg-[#F3F6FB] text-[#5D6B82] hover:text-[#14233A] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300 dark:hover:text-white'
                       : 'bg-[#1F5FAE] text-white hover:bg-[#184c8e]'
                   }`}
                 >

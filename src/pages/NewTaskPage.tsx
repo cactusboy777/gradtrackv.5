@@ -102,7 +102,7 @@ export function NewTaskPage() {
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="space-y-5 rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+        className="space-y-5 rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
       >
         {teamOptions.length > 1 && (
           <div>
@@ -116,7 +116,7 @@ export function NewTaskPage() {
               id="task-team-select"
               value={activeTeamId}
               onChange={(e) => setActiveTeamId(e.target.value)}
-              className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+              className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
             >
               {teamOptions.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -140,7 +140,7 @@ export function NewTaskPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="مثال: تصميم شاشة عرض التقارير الطبية"
-            className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white dark:placeholder:text-slate-500"
+            className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white dark:placeholder:text-slate-500"
           />
         </div>
 
@@ -157,11 +157,11 @@ export function NewTaskPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="اشرح تفاصيل المهمة المطلوبة ومعايير القبول..."
-            className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white dark:placeholder:text-slate-500"
+            className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white dark:placeholder:text-slate-500"
           />
         </div>
 
-        <fieldset className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 dark:border-[#24344D] dark:bg-[#0F1829]">
+        <fieldset className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 dark:border-[#313D45] dark:bg-[#2A3942]">
           <legend className="px-1 text-sm font-bold text-[#14233A] dark:text-slate-200">
             إسناد إلى (طالب واحد أو أكثر) *
           </legend>
@@ -186,8 +186,8 @@ export function NewTaskPage() {
                   htmlFor={`task-assignee-${m.id}`}
                   className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                     checked
-                      ? 'border-[#1F5FAE]/40 bg-white text-[#14233A] dark:bg-[#131E32] dark:text-white'
-                      : 'border-[#DDE4EF] bg-white/60 text-[#5D6B82] dark:border-[#24344D] dark:bg-[#131E32]/60 dark:text-slate-400'
+                      ? 'border-[#1F5FAE]/40 bg-white text-[#14233A] dark:bg-[#202C33] dark:text-white'
+                      : 'border-[#DDE4EF] bg-white/60 text-[#5D6B82] dark:border-[#313D45] dark:bg-[#202C33]/60 dark:text-slate-400'
                   }`}
                 >
                   <span className="flex min-w-0 items-center gap-2">
@@ -227,7 +227,7 @@ export function NewTaskPage() {
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="tabular-nums w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+              className="tabular-nums w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
             />
             <p className="mt-1 text-[11px] text-[#5D6B82] dark:text-slate-400">
               يظهر هذا التاريخ تلقائياً في التقويم الشهري ويصل كإشعار لكل طالب مسند إليه.
@@ -245,7 +245,7 @@ export function NewTaskPage() {
               id="task-priority"
               value={priority}
               onChange={(e) => setPriority(e.target.value as TaskPriority)}
-              className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+              className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2.5 text-sm text-[#14233A] focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
             >
               <option value="high">عالية</option>
               <option value="medium">متوسطة</option>
@@ -275,7 +275,7 @@ export function NewTaskPage() {
           <button
             type="button"
             onClick={() => navigate(returnPath)}
-            className="rounded-xl border border-[#DDE4EF] bg-white px-5 py-2.5 text-sm font-semibold text-[#14233A] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-200 dark:hover:bg-slate-800"
+            className="rounded-xl border border-[#DDE4EF] bg-white px-5 py-2.5 text-sm font-semibold text-[#14233A] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1F5FAE] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-200 dark:hover:bg-slate-800"
           >
             إلغاء
           </button>

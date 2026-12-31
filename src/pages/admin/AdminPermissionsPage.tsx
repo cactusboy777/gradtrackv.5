@@ -80,7 +80,7 @@ export function AdminPermissionsPage() {
           <button
             type="button"
             onClick={() => setConfirmResetOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#DDE4EF] bg-white px-4 py-2.5 text-xs font-bold text-[#14233A] transition-colors hover:border-[#C8372D] hover:text-[#C8372D] dark:border-[#24344D] dark:bg-[#131E32] dark:text-slate-200"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#DDE4EF] bg-white px-4 py-2.5 text-xs font-bold text-[#14233A] transition-colors hover:border-[#C8372D] hover:text-[#C8372D] dark:border-[#313D45] dark:bg-[#202C33] dark:text-slate-200"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>استعادة الافتراضي</span>
@@ -100,11 +100,11 @@ export function AdminPermissionsPage() {
       {/* Permissions Matrix Table */}
       <section
         aria-label="مصفوفة الصلاحيات حسب الدور"
-        className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+        className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
       >
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-right text-sm">
-            <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+            <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
               <tr>
                 <th className="px-5 py-3.5">الصلاحية والوصف</th>
                 {EDITABLE_ROLES.map((r) => (
@@ -121,13 +121,13 @@ export function AdminPermissionsPage() {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+            <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
               {MODULES_ORDER.map((mod) => {
                 const modPerms = PERMISSION_METADATA.filter((p) => p.module === mod.id);
                 return (
                   <React.Fragment key={mod.id}>
                     <tr
-                      className="bg-[#F3F6FB]/80 dark:bg-[#0F1829]/80"
+                      className="bg-[#F3F6FB]/80 dark:bg-[#2A3942]/80"
                     >
                       <td
                         colSpan={5}
@@ -139,7 +139,7 @@ export function AdminPermissionsPage() {
                     {modPerms.map((perm) => (
                       <tr
                         key={perm.key}
-                        className="hover:bg-[#F3F6FB]/40 dark:hover:bg-[#1B2A44]/40"
+                        className="hover:bg-[#F3F6FB]/40 dark:hover:bg-[#374248]/40"
                       >
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-2">

@@ -178,7 +178,7 @@ export function SubmissionsPage() {
               id="subs-team-select"
               value={activeTeamId}
               onChange={(e) => setActiveTeamId(e.target.value)}
-              className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+              className="rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
             >
               {supervisedTeams.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -194,9 +194,9 @@ export function SubmissionsPage() {
       {(canViewAll || canDecide) && (
         <section
           aria-label="جدول تسليمات أعضاء الفريق"
-          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
-          <div className="border-b border-[#DDE4EF] px-5 py-4 dark:border-[#24344D]">
+          <div className="border-b border-[#DDE4EF] px-5 py-4 dark:border-[#313D45]">
             <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
               تسليمات أعضاء الفريق
             </h2>
@@ -209,7 +209,7 @@ export function SubmissionsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] text-right text-sm">
-                <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+                <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                   <tr>
                     <th className="px-4 py-3">العضو</th>
                     <th className="px-4 py-3">الملف</th>
@@ -219,13 +219,13 @@ export function SubmissionsPage() {
                     {canDecide && <th className="px-4 py-3">القرار</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+                <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                   {visibleSubmissions.map((sub) => {
                     const badge = STATUS_BADGE[sub.status];
                     return (
                       <tr
                         key={sub.id}
-                        className="transition-colors hover:bg-[#F3F6FB]/60 dark:hover:bg-[#1B2A44]/50"
+                        className="transition-colors hover:bg-[#F3F6FB]/60 dark:hover:bg-[#374248]/50"
                       >
                         <td className="px-4 py-3.5 font-bold text-[#14233A] dark:text-white">
                           {getSubmitterName(sub.submitterId)}
@@ -267,7 +267,7 @@ export function SubmissionsPage() {
                               }
                               placeholder="إضافة ملاحظة اختيارية للطالب..."
                               aria-label={`ملاحظة على تسليم ${getSubmitterName(sub.submitterId)}`}
-                              className="mt-2 w-full rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-[11px] text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:opacity-50 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                              className="mt-2 w-full rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-[11px] text-[#14233A] focus:border-[#1F5FAE] focus:outline-none disabled:opacity-50 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                             />
                           )}
                         </td>
@@ -325,7 +325,7 @@ export function SubmissionsPage() {
       {canUpload && (
         <section
           aria-label="نموذج رفع تسليم جديد"
-          className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
           <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
             رفع تسليم جديد
@@ -339,7 +339,7 @@ export function SubmissionsPage() {
               >
                 اختر الملف *
               </label>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 p-3 dark:border-[#24344D] dark:bg-[#0F1829]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 p-3 dark:border-[#313D45] dark:bg-[#2A3942]">
                 <input
                   ref={fileInputRef}
                   id="submission-file"
@@ -375,7 +375,7 @@ export function SubmissionsPage() {
                   if (formError) setFormError('');
                 }}
                 placeholder="اكتب وصفاً مختصراً لما يتضمنه هذا التسليم..."
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white dark:placeholder:text-slate-500"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-sm text-[#14233A] placeholder:text-[#5D6B82]/60 focus:border-[#1F5FAE] focus:outline-none focus:ring-2 focus:ring-[#1F5FAE]/20 disabled:opacity-50 dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white dark:placeholder:text-slate-500"
               />
             </div>
 
@@ -404,9 +404,9 @@ export function SubmissionsPage() {
       {!canViewAll && !canDecide && (
         <section
           aria-label="سجل تسليماتي"
-          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+          className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
         >
-          <div className="flex items-center justify-between border-b border-[#DDE4EF] px-5 py-4 dark:border-[#24344D]">
+          <div className="flex items-center justify-between border-b border-[#DDE4EF] px-5 py-4 dark:border-[#313D45]">
             <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
               سجل تسليماتي
             </h2>
@@ -423,7 +423,7 @@ export function SubmissionsPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-right text-sm">
-                <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+                <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                   <tr>
                     <th className="px-4 py-3">الملف</th>
                     <th className="px-4 py-3">الملاحظات</th>
@@ -431,13 +431,13 @@ export function SubmissionsPage() {
                     <th className="px-4 py-3">الحالة</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+                <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                   {visibleSubmissions.map((sub) => {
                     const badge = STATUS_BADGE[sub.status];
                     return (
                       <tr
                         key={sub.id}
-                        className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#1B2A44]/40"
+                        className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#374248]/40"
                       >
                         <td className="px-4 py-3.5">
                           <span

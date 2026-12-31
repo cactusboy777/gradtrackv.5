@@ -174,7 +174,7 @@ export function AdminTeamsPage() {
           {unacknowledgedConflicts.map((c) => (
             <div
               key={c.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/85 px-3 py-2 text-[#14233A] dark:bg-[#0F1829] dark:text-slate-100"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/85 px-3 py-2 text-[#14233A] dark:bg-[#2A3942] dark:text-slate-100"
             >
               <span>{c.details}</span>
               <button
@@ -192,7 +192,7 @@ export function AdminTeamsPage() {
       {/* Create New Team Form */}
       <section
         aria-label="إنشاء فريق جديد"
-        className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+        className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
       >
         <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
           إنشاء فريق مشروع جديد
@@ -213,7 +213,7 @@ export function AdminTeamsPage() {
                 value={teamCode}
                 onChange={(e) => setTeamCode(e.target.value)}
                 placeholder="GP-2026-03"
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-left text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               />
             </div>
 
@@ -230,7 +230,7 @@ export function AdminTeamsPage() {
                 value={teamTitle}
                 onChange={(e) => setTeamTitle(e.target.value)}
                 placeholder="مثال: منصة التعليم الذكي"
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               />
             </div>
 
@@ -250,7 +250,7 @@ export function AdminTeamsPage() {
                     setTeamSecondDoctorId('');
                   }
                 }}
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               >
                 <option value="">بدون مشرف حالياً</option>
                 {doctors.map((d) => (
@@ -272,7 +272,7 @@ export function AdminTeamsPage() {
                 id="team-second-doctor-input"
                 value={teamSecondDoctorId}
                 onChange={(e) => setTeamSecondDoctorId(e.target.value)}
-                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
               >
                 <option value="">اختر الدكتور الثاني</option>
                 {doctors
@@ -326,9 +326,9 @@ export function AdminTeamsPage() {
             <section
               key={team.id}
               aria-label={`فريق ${team.code}`}
-              className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+              className="rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
             >
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DDE4EF] pb-4 dark:border-[#24344D]">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DDE4EF] pb-4 dark:border-[#313D45]">
                 <div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-code rounded-lg bg-[#1F5FAE]/10 px-2.5 py-1 text-xs font-extrabold text-[#1F5FAE] dark:bg-[#1F5FAE]/25 dark:text-[#60A5FA]">
@@ -378,7 +378,7 @@ export function AdminTeamsPage() {
                         newLeaderName: nextName,
                       });
                     }}
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                   >
                     <option value="">بدون قائد محدد</option>
                     {teamStudents.map((s) => (
@@ -402,7 +402,7 @@ export function AdminTeamsPage() {
                     onChange={(e) =>
                       adminSetTeamDoctor(team.id, e.target.value || null, 'first')
                     }
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                   >
                     <option value="">بدون مشرف</option>
                     {doctors
@@ -428,7 +428,7 @@ export function AdminTeamsPage() {
                     onChange={(e) =>
                       adminSetTeamDoctor(team.id, e.target.value || null, 'second')
                     }
-                    className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                    className="w-full rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/60 px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                   >
                     <option value="">بدون دكتور ثانٍ</option>
                     {doctors
@@ -445,7 +445,7 @@ export function AdminTeamsPage() {
               {/* Team Students & Chat Group Management */}
               <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
                 {/* Assigned Students */}
-                <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 dark:border-[#24344D] dark:bg-[#0F1829]">
+                <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 dark:border-[#313D45] dark:bg-[#2A3942]">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-extrabold text-[#14233A] dark:text-white">
                       أعضاء الفريق المسجلون ({teamStudents.length})
@@ -463,7 +463,7 @@ export function AdminTeamsPage() {
                         return (
                           <li
                             key={stu.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DDE4EF] bg-white px-3 py-2 text-xs dark:border-[#24344D] dark:bg-[#131E32]"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DDE4EF] bg-white px-3 py-2 text-xs dark:border-[#313D45] dark:bg-[#202C33]"
                           >
                             <div>
                               <span className="font-bold text-[#14233A] dark:text-white">
@@ -509,7 +509,7 @@ export function AdminTeamsPage() {
                     </ul>
                   )}
 
-                  <div className="mt-3 flex items-center gap-2 border-t border-[#DDE4EF] pt-3 dark:border-[#24344D]">
+                  <div className="mt-3 flex items-center gap-2 border-t border-[#DDE4EF] pt-3 dark:border-[#313D45]">
                     {unassignedStudents.length > 0 ? (
                       <select
                         aria-label={`إسناد طالب إلى فريق ${team.code}`}
@@ -520,7 +520,7 @@ export function AdminTeamsPage() {
                             e.target.value = '';
                           }
                         }}
-                        className="w-full rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14233A] dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                        className="w-full rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#14233A] dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
                       >
                         <option value="">+ إسناد طالب غير منتمٍ لفريق إلى {team.code}...</option>
                         {unassignedStudents.map((stu) => (
@@ -538,7 +538,7 @@ export function AdminTeamsPage() {
                 </div>
 
                 {/* Chat Group Cap & Members (Max 13) */}
-                <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 dark:border-[#24344D] dark:bg-[#0F1829]">
+                <div className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB]/50 p-4 dark:border-[#313D45] dark:bg-[#2A3942]">
                   <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-xs font-extrabold text-[#14233A] dark:text-white">
                       أعضاء مجموعة المحادثة ({chatCount}/{MAX_GROUP_MEMBERS})
@@ -560,7 +560,7 @@ export function AdminTeamsPage() {
                           [team.id]: e.target.value,
                         }))
                       }
-                      className="min-w-0 flex-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-xs text-[#14233A] dark:border-[#24344D] dark:bg-[#131E32] dark:text-white"
+                      className="min-w-0 flex-1 rounded-lg border border-[#DDE4EF] bg-white px-2.5 py-1.5 text-xs text-[#14233A] dark:border-[#313D45] dark:bg-[#202C33] dark:text-white"
                     >
                       {nonChatCandidates.length === 0 ? (
                         <option value="">لا يوجد مرشحون متاحون للإضافة</option>
@@ -595,7 +595,7 @@ export function AdminTeamsPage() {
                       return (
                         <li
                           key={id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-[#DDE4EF] bg-white px-3 py-1.5 text-xs dark:border-[#24344D] dark:bg-[#131E32]"
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[#DDE4EF] bg-white px-3 py-1.5 text-xs dark:border-[#313D45] dark:bg-[#202C33]"
                         >
                           <span className="truncate font-semibold text-[#14233A] dark:text-slate-200">
                             {member.name}{' '}
@@ -629,9 +629,9 @@ export function AdminTeamsPage() {
       <section
         aria-label="سجل عضوية الطلاب"
         data-testid="admin-membership-history-section"
-        className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#24344D] dark:bg-[#131E32]"
+        className="overflow-hidden rounded-xl border border-[#DDE4EF] bg-white shadow-xs dark:border-[#313D45] dark:bg-[#202C33]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] px-5 py-4 dark:border-[#24344D]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DDE4EF] px-5 py-4 dark:border-[#313D45]">
           <div className="flex items-center gap-2">
             <History className="h-4 w-4 text-[#1F5FAE] dark:text-[#60A5FA]" aria-hidden="true" />
             <h2 className="text-base font-extrabold text-[#14233A] dark:text-white">
@@ -643,7 +643,7 @@ export function AdminTeamsPage() {
             aria-label="تصفية سجل العضوية بالفريق"
             value={historyTeamFilter}
             onChange={(e) => setHistoryTeamFilter(e.target.value)}
-            className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-1.5 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+            className="rounded-xl border border-[#DDE4EF] bg-[#F3F6FB] px-3 py-1.5 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
           >
             <option value="all">جميع الفرق</option>
             {state.teams.map((t) => (
@@ -661,7 +661,7 @@ export function AdminTeamsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] text-right text-xs">
-              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] font-bold text-[#5D6B82] dark:border-[#24344D] dark:bg-[#0F1829] dark:text-slate-300">
+              <thead className="border-b border-[#DDE4EF] bg-[#F3F6FB] font-bold text-[#5D6B82] dark:border-[#313D45] dark:bg-[#2A3942] dark:text-slate-300">
                 <tr>
                   <th className="px-4 py-3">الطالب</th>
                   <th className="px-4 py-3">الفريق</th>
@@ -672,11 +672,11 @@ export function AdminTeamsPage() {
                   <th className="px-4 py-3">تاريخ المغادرة</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#24344D]">
+              <tbody className="divide-y divide-[#DDE4EF] dark:divide-[#313D45]">
                 {filteredHistory.map((entry) => {
                   const meta = HISTORY_BADGE_META[entry.action];
                   return (
-                    <tr key={entry.id} className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#1B2A44]/40">
+                    <tr key={entry.id} className="hover:bg-[#F3F6FB]/50 dark:hover:bg-[#374248]/40">
                       <td className="px-4 py-3 font-bold text-[#14233A] dark:text-white">
                         {entry.studentName}{' '}
                         <span className="tabular-nums font-normal text-[#5D6B82] dark:text-slate-400">
@@ -720,7 +720,7 @@ export function AdminTeamsPage() {
           aria-modal="true"
           aria-labelledby="move-student-modal-title"
         >
-          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#24344D] dark:bg-[#131E32]">
+          <div className="w-full max-w-md rounded-xl border border-[#DDE4EF] bg-white p-6 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
             <div className="flex items-center justify-between">
               <h2
                 id="move-student-modal-title"
@@ -754,7 +754,7 @@ export function AdminTeamsPage() {
                       prev ? { ...prev, targetTeamId: e.target.value } : null
                     )
                   }
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs font-bold text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 >
                   {state.teams
                     .filter((t) => t.id !== moveModal.fromTeamId)
@@ -783,7 +783,7 @@ export function AdminTeamsPage() {
                     )
                   }
                   placeholder="مثال: إعادة توزيع الطلاب بين الفرق..."
-                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#24344D] dark:bg-[#0F1829] dark:text-white"
+                  className="w-full rounded-xl border border-[#DDE4EF] bg-white px-3 py-2 text-xs text-[#14233A] focus:border-[#1F5FAE] focus:outline-none dark:border-[#313D45] dark:bg-[#2A3942] dark:text-white"
                 />
               </div>
 
@@ -797,7 +797,7 @@ export function AdminTeamsPage() {
                 <button
                   type="button"
                   onClick={() => setMoveModal(null)}
-                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#24344D] dark:text-slate-300"
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] dark:border-[#313D45] dark:text-slate-300"
                 >
                   إلغاء
                 </button>
