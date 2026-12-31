@@ -147,15 +147,13 @@ export function StudentWaitingPage() {
           </button>
         </div>
 
-        {/* Institute Logo on White Background */}
+        {/* Institute Logo */}
         <div className="mt-6 flex justify-center">
-          <div className="rounded-xl border border-[#DDE4EF]/70 bg-white px-5 py-2.5 shadow-xs">
-            <img
-              src="/assets/egi-logo.png"
-              alt="شعار معهد الجزيرة العالي - ELgazeera Institute"
-              className="h-16 w-auto object-contain sm:h-20"
-            />
-          </div>
+          <img
+            src="/assets/egi-logo.png"
+            alt="شعار معهد الجزيرة العالي - ELgazeera Institute"
+            className="h-28 w-auto object-contain sm:h-32"
+          />
         </div>
 
         <h1 className="mt-5 text-center text-xl font-extrabold text-[#14233A] sm:text-2xl dark:text-white">

@@ -277,11 +277,11 @@ export function RegistrationFormSheet({
           </div>
         )}
 
-        <div className="mx-auto inline-flex items-center justify-center rounded-xl bg-white px-3 py-1.5 shadow-2xs">
+        <div className="mx-auto flex items-center justify-center">
           <img
             src="/assets/egi-logo.png"
             alt="شعار معهد الجزيرة العالي - ELgazeera Institute"
-            className="h-14 w-auto object-contain"
+            className="h-24 w-auto object-contain"
           />
         </div>
 

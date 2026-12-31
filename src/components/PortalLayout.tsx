@@ -348,11 +348,11 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile Top Header */}
       <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-[#DDE4EF] bg-white px-4 py-2.5 md:hidden dark:border-[#313D45] dark:bg-[#202C33]">
         <div className="flex items-center gap-2.5">
-          <div className="rounded-lg bg-white p-1">
+          <div className="flex items-center justify-center">
             <img
               src="/assets/egi-logo.png"
               alt="شعار معهد الجزيرة العالي"
-              className="h-8 w-auto object-contain"
+              className="h-14 w-auto object-contain"
             />
           </div>
           <span className="text-xs font-semibold text-[#1F5FAE] dark:text-[#60A5FA]">
@@ -392,12 +392,12 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
           className="no-print hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-l md:border-[#DDE4EF] md:bg-white md:dark:border-[#313D45] md:dark:bg-[#202C33]"
         >
           {/* Logo on white background */}
-          <div className="border-b border-[#DDE4EF] p-5 text-center dark:border-[#313D45]">
-            <div className="mx-auto inline-flex items-center justify-center rounded-xl bg-white px-3 py-2 shadow-xs">
+          <div className="border-b border-[#DDE4EF] p-4 text-center dark:border-[#313D45]">
+            <div className="mx-auto flex w-full items-center justify-center">
               <img
                 src="/assets/egi-logo.png"
                 alt="شعار معهد الجزيرة العالي - ELgazeera Institute"
-                className="h-12 w-auto object-contain"
+                className="h-28 w-auto max-w-full object-contain"
               />
             </div>
             <div className="mt-3">

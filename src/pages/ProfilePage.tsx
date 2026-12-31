@@ -1,8 +1,45 @@
 import React, { useRef, useState } from 'react';
-import { Camera, KeyRound, Lock, Trash2, UserCircle } from 'lucide-react';
+import { Camera, KeyRound, Lock, Trash2, UserCircle, ZoomIn, ZoomOut } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { AVATARS_BUCKET, getPrivateFileSignedUrl } from '../data/supabaseSync';
 import { getRoleBadgeLabel } from '../utils/formatArabic';
+
+type CropState = { src: string; x: number; y: number; zoom: number; naturalW: number; naturalH: number };
+
+async function cropToCircleFile(crop: CropState, fileName: string): Promise<File> {
+  const size = 512;
+  const previewSize = 256;
+  const ratio = size / previewSize;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('تعذر تجهيز الصورة.');
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('تعذر تحميل الصورة.'));
+    image.src = crop.src;
+  });
+  ctx.clearRect(0, 0, size, size);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+  const baseScale = Math.max(size / crop.naturalW, size / crop.naturalH);
+  const scale = baseScale * crop.zoom;
+  const drawW = crop.naturalW * scale;
+  const drawH = crop.naturalH * scale;
+  const dx = (size - drawW) / 2 + crop.x * ratio;
+  const dy = (size - drawH) / 2 + crop.y * ratio;
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+  ctx.restore();
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('تعذر حفظ الصورة.'))), 'image/png', 0.92);
+  });
+  return new File([blob], fileName.replace(/\.[^.]+$/, '') + '-avatar.png', { type: 'image/png' });
+}
 
 export function ProfilePage() {
   const {
@@ -26,6 +63,8 @@ export function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
+  const [crop, setCrop] = useState<CropState | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
   const myPhone = (state.profilePrivate ?? []).find((p) => p.userId === currentUser?.id)?.phone ?? '';
@@ -50,7 +89,27 @@ export function ProfilePage() {
     };
   }, [displayAvatarPath]);
 
+  React.useEffect(() => {
+    if (!avatarFile) {
+      setAvatarPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(avatarFile);
+    setAvatarPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [avatarFile]);
+
   if (!currentUser || !me) return null;
+
+  const openCropper = (file: File) => {
+    const src = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      setCrop({ src, x: 0, y: 0, zoom: 1, naturalW: img.naturalWidth, naturalH: img.naturalHeight });
+    };
+    img.onerror = () => URL.revokeObjectURL(src);
+    img.src = src;
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,8 +179,11 @@ export function ProfilePage() {
                 accept="image/*"
                 className="hidden"
                 onChange={(e) => {
-                  setAvatarFile(e.target.files?.[0] ?? null);
-                  setRemoveAvatar(false);
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    openCropper(file);
+                    setRemoveAvatar(false);
+                  }
                   e.target.value = '';
                 }}
               />
@@ -150,12 +212,94 @@ export function ProfilePage() {
               )}
               {avatarFile && (
                 <span className="text-[11px] font-bold text-[#1D8A5A] dark:text-emerald-300">
-                  تم اختيار صورة جديدة
+                  تم تجهيز الصورة (داخل الإطار الدائري)
                 </span>
               )}
             </div>
           </div>
         </div>
+
+        {crop && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4">
+            <div className="w-full max-w-md rounded-2xl border border-[#DDE4EF] bg-white p-4 shadow-xl dark:border-[#313D45] dark:bg-[#202C33]">
+              <p className="text-sm font-extrabold text-[#14233A] dark:text-white">اضبط الصورة داخل الدائرة</p>
+              <p className="mt-1 text-[11px] text-[#5D6B82] dark:text-slate-400">حرّك الصورة وكبّر/صغّر — اللي جوه الدائرة بس هو اللي هيتحفظ.</p>
+              <div className="mt-4 flex justify-center">
+                <div
+                  className="relative h-64 w-64 overflow-hidden rounded-full bg-[#111B21] touch-none select-none"
+                  onPointerDown={(e) => {
+                    const startX = e.clientX - crop.x;
+                    const startY = e.clientY - crop.y;
+                    const move = (ev: PointerEvent) => setCrop((c) => (c ? { ...c, x: ev.clientX - startX, y: ev.clientY - startY } : c));
+                    const up = () => {
+                      window.removeEventListener('pointermove', move);
+                      window.removeEventListener('pointerup', up);
+                    };
+                    window.addEventListener('pointermove', move);
+                    window.addEventListener('pointerup', up);
+                  }}
+                >
+                  <img
+                    src={crop.src}
+                    alt="معاينة الصورة"
+                    draggable={false}
+                    className="pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none"
+                    style={{
+                      width: crop.naturalW,
+                      height: crop.naturalH,
+                      transform: `translate(-50%, -50%) translate(${crop.x}px, ${crop.y}px) scale(${(Math.max(256 / crop.naturalW, 256 / crop.naturalH) * crop.zoom)})`,
+                      transformOrigin: 'center',
+                    }}
+                  />
+                  <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/90" />
+                </div>
+              </div>
+              <div className="mt-4 flex items-center gap-2">
+                <ZoomOut className="h-4 w-4 text-[#5D6B82]" aria-hidden="true" />
+                <input
+                  type="range"
+                  min={1}
+                  max={3}
+                  step={0.01}
+                  value={crop.zoom}
+                  onChange={(e) => setCrop((c) => (c ? { ...c, zoom: Number(e.target.value) } : c))}
+                  className="w-full"
+                  aria-label="تكبير الصورة"
+                />
+                <ZoomIn className="h-4 w-4 text-[#5D6B82]" aria-hidden="true" />
+              </div>
+              <div className="mt-4 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    URL.revokeObjectURL(crop.src);
+                    setCrop(null);
+                  }}
+                  className="rounded-xl border border-[#DDE4EF] px-4 py-2 text-xs font-bold text-[#5D6B82] hover:bg-[#F3F6FB] dark:border-[#313D45] dark:text-slate-300"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      setBusy(true);
+                      const file = await cropToCircleFile(crop, 'profile-avatar');
+                      URL.revokeObjectURL(crop.src);
+                      setAvatarFile(file);
+                      setCrop(null);
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="rounded-xl bg-[#1F5FAE] px-4 py-2 text-xs font-bold text-white hover:bg-[#184c8e]"
+                >
+                  حفظ الصورة
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <form onSubmit={handleSaveProfile} className="space-y-3">
           <div>

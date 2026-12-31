@@ -76,11 +76,11 @@ export function LandingPage() {
       </div>
 
       <main className="mx-auto my-auto flex w-full max-w-6xl flex-col items-center py-8">
-        <div className="rounded-xl border border-[#DDE4EF]/80 bg-white px-6 py-4 shadow-xs">
+        <div className="flex items-center justify-center">
           <img
             src="/assets/egi-logo.png"
             alt="شعار معهد الجزيرة العالي - ELgazeera Institute"
-            className="h-20 w-auto object-contain sm:h-24"
+            className="h-36 w-auto object-contain sm:h-44"
           />
         </div>
 

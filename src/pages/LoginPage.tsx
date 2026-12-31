@@ -111,14 +111,11 @@ export function LoginPage({ role }: { role: UserRole }) {
         </div>
 
         <div className="mt-6 flex justify-center">
-          <div className="rounded-xl border border-[#DDE4EF]/60 bg-white px-6 py-3 shadow-xs">
-            <img
-              src="/assets/egi-logo.png"
-              alt="شعار معهد الجزيرة العالي - ELgazeera Institute"
-              className="h-14 w-auto object-contain sm:h-16"
-              style={{ imageRendering: 'auto' }}
-            />
-          </div>
+          <img
+            src="/assets/egi-logo.png"
+            alt="شعار معهد الجزيرة العالي - ELgazeera Institute"
+            className="h-28 w-auto object-contain sm:h-32"
+          />
         </div>
 
         <h1 className="mt-4 text-center text-2xl font-extrabold text-[#1F5FAE] dark:text-[#60A5FA]">
