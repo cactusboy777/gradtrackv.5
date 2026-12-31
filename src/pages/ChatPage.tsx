@@ -13,6 +13,7 @@ import {
   SmilePlus,
   Square,
   Trash2,
+  Pencil,
   UserMinus,
   UserPlus,
   Users,
@@ -24,6 +25,7 @@ import {
   CHAT_REACTION_EMOJIS,
   MAX_GROUP_MEMBERS,
   canDeleteChatMessage,
+  canEditChatMessage,
   canManageTeamChatImage,
   getNextApprovedMeeting,
   getVisibleChatMessages,
@@ -248,6 +250,13 @@ interface ChatMessageRowProps {
   totalVoters: number;
   reactions: { emoji: string; count: number; mine: boolean }[];
   canDelete: boolean;
+  canEdit: boolean;
+  isEditing: boolean;
+  editingText: string;
+  onChangeEditingText: (v: string) => void;
+  onStartEdit: () => void;
+  onCancelEdit: () => void;
+  onSaveEdit: () => void;
   canClosePoll: boolean;
   isPreviewMode: boolean;
   onVote: (optionId: string) => void;
@@ -267,6 +276,13 @@ function ChatMessageRow({
   totalVoters,
   reactions,
   canDelete,
+  canEdit,
+  isEditing,
+  editingText,
+  onChangeEditingText,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
   canClosePoll,
   isPreviewMode,
   onVote,
@@ -319,16 +335,32 @@ function ChatMessageRow({
             </span>
           )}
         </p>
-        <MessageBody
-          message={message}
-          poll={poll}
-          isMine={isMine}
-          pollVotes={pollVotes}
-          totalVoters={totalVoters}
-          onVote={onVote}
-          onClosePoll={onClosePoll}
-          canClosePoll={canClosePoll}
-        />
+        {isEditing ? (
+          <div className="space-y-2">
+            <textarea
+              value={editingText}
+              onChange={(e) => onChangeEditingText(e.target.value)}
+              rows={2}
+              className="w-full rounded-lg border border-white/30 bg-white/10 px-2.5 py-2 text-sm text-inherit placeholder:opacity-60 focus:outline-none dark:border-[#3B4A52] dark:bg-[#111B21]"
+              aria-label="تعديل الرسالة"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button type="button" onClick={onCancelEdit} className="rounded-lg px-2.5 py-1 text-[11px] font-bold opacity-80 hover:opacity-100">إلغاء</button>
+              <button type="button" onClick={onSaveEdit} className="rounded-lg bg-black/10 px-2.5 py-1 text-[11px] font-bold hover:bg-black/20 dark:bg-white/10 dark:hover:bg-white/20">حفظ</button>
+            </div>
+          </div>
+        ) : (
+          <MessageBody
+            message={message}
+            poll={poll}
+            isMine={isMine}
+            pollVotes={pollVotes}
+            totalVoters={totalVoters}
+            onVote={onVote}
+            onClosePoll={onClosePoll}
+            canClosePoll={canClosePoll}
+          />
+        )}
         <div className={`mt-1 flex items-center justify-between gap-3 ${reactions.length > 0 ? 'mb-1.5' : ''}`}>
           <p
             className={`tabular-nums text-[10px] ${
@@ -336,6 +368,7 @@ function ChatMessageRow({
             }`}
           >
             {message.timestamp}
+            {message.editedAt && <span className="mr-1 opacity-80">(معدّلة)</span>}
           </p>
         </div>
 
@@ -387,7 +420,7 @@ function ChatMessageRow({
             >
               <SmilePlus className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-            {canDelete && (
+            {(canDelete || canEdit) && (
               <button
                 type="button"
                 onClick={() => {
@@ -431,23 +464,38 @@ function ChatMessageRow({
           </div>
         )}
 
-        {menuOpen && canDelete && (
+        {menuOpen && (canDelete || canEdit) && (
           <div
-            className={`absolute top-1 z-20 w-40 overflow-hidden rounded-xl py-1 ${popoverTone} ${
+            className={`absolute top-1 z-20 w-44 overflow-hidden rounded-xl py-1 ${popoverTone} ${
               isMine ? 'left-0' : 'right-0'
             }`}
           >
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                onRequestDelete();
-              }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-right text-xs font-bold text-[#C8372D] transition-colors hover:bg-[#C8372D]/10 dark:text-red-300"
-            >
-              <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>حذف الرسالة</span>
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onStartEdit();
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-right text-xs font-bold text-[#14233A] transition-colors hover:bg-[#F3F6FB] dark:text-slate-100 dark:hover:bg-[#374248]"
+              >
+                <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>تعديل الرسالة</span>
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onRequestDelete();
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-right text-xs font-bold text-[#C8372D] transition-colors hover:bg-[#C8372D]/10 dark:text-red-300"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>حذف الرسالة</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -467,6 +515,7 @@ export function ChatPage() {
     sendChatMessage,
     sendChatAttachment,
     deleteChatMessage,
+    editChatMessage,
     toggleChatReaction,
     createChatPoll,
     voteChatPoll,
@@ -481,6 +530,8 @@ export function ChatPage() {
   const [addCodeInput, setAddCodeInput] = useState('');
   const [removeTarget, setRemoveTarget] = useState<{ id: string; name: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState('');
   const [showPollForm, setShowPollForm] = useState(false);
   const [pollQuestion, setPollQuestion] = useState('');
   const [pollOptions, setPollOptions] = useState(['', '']);
@@ -891,6 +942,25 @@ export function ChatPage() {
                     totalVoters={totalVoters}
                     reactions={reactions}
                     canDelete={canDelete && !isPreviewMode}
+                    canEdit={!isPreviewMode && canEditChatMessage(effectiveUser, msg)}
+                    isEditing={editingMessageId === msg.id}
+                    editingText={editingMessageId === msg.id ? editingText : msg.text}
+                    onChangeEditingText={setEditingText}
+                    onStartEdit={() => {
+                      setEditingMessageId(msg.id);
+                      setEditingText(msg.text);
+                    }}
+                    onCancelEdit={() => {
+                      setEditingMessageId(null);
+                      setEditingText('');
+                    }}
+                    onSaveEdit={() => {
+                      const r = editChatMessage(msg.id, editingText);
+                      if (r.ok) {
+                        setEditingMessageId(null);
+                        setEditingText('');
+                      }
+                    }}
                     canClosePoll={canClose}
                     isPreviewMode={isPreviewMode}
                     onVote={(optionId) => {

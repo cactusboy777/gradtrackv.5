@@ -374,6 +374,8 @@ export interface ChatMessage {
   senderRole: UserRole;
   text: string;
   timestamp: string;
+  createdAt?: string;
+  editedAt?: string;
   messageType?: ChatMessageType;
   attachmentPath?: string;
   attachmentName?: string;
@@ -2585,6 +2587,7 @@ export function sendChatMessageAction(
     senderRole: actor.role,
     text,
     timestamp: chatTimestamp(),
+    createdAt: new Date().toISOString(),
     ...(type !== 'text' ? { messageType: type } : {}),
     ...(extra?.attachmentPath ? { attachmentPath: extra.attachmentPath } : {}),
     ...(extra?.attachmentName ? { attachmentName: extra.attachmentName } : {}),
@@ -2608,6 +2611,15 @@ export function canDeleteChatMessage(state: AppState, actor: User | null, msg: C
   return isProjectDoctor(state, actor, msg.teamId);
 }
 
+export function canEditChatMessage(actor: User | null, msg: ChatMessage, nowMs = Date.now()): boolean {
+  if (!actor || msg.senderId !== actor.id) return false;
+  if (msg.messageType && msg.messageType !== 'text') return false;
+  if (!msg.createdAt) return false;
+  const created = new Date(msg.createdAt).getTime();
+  if (!Number.isFinite(created)) return false;
+  return nowMs - created <= 60 * 60 * 1000;
+}
+
 export function deleteChatMessageAction(
   state: AppState,
   actor: User,
@@ -2618,7 +2630,7 @@ export function deleteChatMessageAction(
   const accessError = chatAccessError(state, actor, msg.teamId);
   if (accessError) return { ok: false, error: accessError, state };
   if (!canDeleteChatMessage(state, actor, msg)) {
-    return { ok: false, error: 'يمكنك حذف رسائلك فقط، أو رسائل فريقك إذا كنت دكتور المشروع أو الأدمن.', state };
+    return { ok: false, error: 'يمكنك حذف رسالتك فقط، أو حذف رسائل فريقك إذا كنت دكتور المشروع أو أدمن.', state };
   }
   const pollIds = new Set(
     (state.chatPolls ?? []).filter((p) => p.messageId === messageId).map((p) => p.id)
@@ -2635,6 +2647,37 @@ export function deleteChatMessageAction(
   };
 }
 
+export function editChatMessageAction(
+  state: AppState,
+  actor: User,
+  messageId: string,
+  rawText: string,
+  nowMs = Date.now()
+): ActionResult {
+  const msg = state.chatMessages.find((m) => m.id === messageId);
+  if (!msg) return { ok: false, error: 'الرسالة غير موجودة.', state };
+  const accessError = chatAccessError(state, actor, msg.teamId);
+  if (accessError) return { ok: false, error: accessError, state };
+  if (msg.senderId !== actor.id) return { ok: false, error: 'يمكن تعديل رسالتك أنت فقط.', state };
+  if (msg.messageType && msg.messageType !== 'text') return { ok: false, error: 'تعديل النص متاح للرسائل النصية فقط.', state };
+  if (!msg.createdAt) return { ok: false, error: 'لا يمكن تعديل هذه الرسالة الآن.', state };
+  const created = new Date(msg.createdAt).getTime();
+  if (!Number.isFinite(created) || nowMs - created > 60 * 60 * 1000) {
+    return { ok: false, error: 'انتهت مهلة تعديل الرسالة (ساعة واحدة).', state };
+  }
+  const text = rawText.trim();
+  if (!text) return { ok: false, error: 'اكتب نص الرسالة قبل الإرسال.', state };
+  if (text === msg.text) return { ok: true, state };
+  return {
+    ok: true,
+    state: {
+      ...state,
+      chatMessages: state.chatMessages.map((m) =>
+        m.id === messageId ? { ...m, text, editedAt: new Date(nowMs).toISOString() } : m
+      ),
+    },
+  };
+}
 export function toggleChatReactionAction(
   state: AppState,
   actor: User,

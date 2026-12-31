@@ -52,6 +52,7 @@ import {
   createTaskAction,
   decideProjectRequestAction,
   deleteChatMessageAction,
+  editChatMessageAction,
   deleteMeetingAction,
   dismissLoginNoticeAction,
   getCurrentUser,
@@ -192,6 +193,7 @@ interface StoreContextValue {
     teamId?: string;
   }) => Promise<ActionResult>;
   deleteChatMessage: (messageId: string) => ActionResult;
+  editChatMessage: (messageId: string, text: string) => ActionResult;
   toggleChatReaction: (messageId: string, emoji: string) => ActionResult;
   createChatPoll: (payload: {
     question: string;
@@ -1021,7 +1023,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [blockIfPreview, state, currentUser, runAction]
   );
 
-  const toggleChatReaction = useCallback(
+  const editChatMessage = useCallback(
+    (messageId: string, text: string) => {
+      const blocked = blockIfPreview();
+      if (blocked) return blocked;
+      if (!currentUser) return { ok: false, error: 'يجب تسجيل الدخول أولاً.', state };
+      return runAction(editChatMessageAction(state, currentUser, messageId, text), 'تم تعديل الرسالة.');
+    },
+    [blockIfPreview, state, currentUser, runAction]
+  );  const toggleChatReaction = useCallback(
     (messageId: string, emoji: string) => {
       const blocked = blockIfPreview();
       if (blocked) return blocked;
@@ -1696,6 +1706,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     sendChatMessage,
     sendChatAttachment,
     deleteChatMessage,
+    editChatMessage,
     toggleChatReaction,
     createChatPoll,
     voteChatPoll,
