@@ -2611,12 +2611,24 @@ export function canDeleteChatMessage(state: AppState, actor: User | null, msg: C
   return isProjectDoctor(state, actor, msg.teamId);
 }
 
+function chatMessageCreatedMs(msg: ChatMessage): number | null {
+  if (msg.createdAt) {
+    const t = new Date(msg.createdAt).getTime();
+    if (Number.isFinite(t)) return t;
+  }
+  const m = /^msg-(\d{10,})-/.exec(msg.id);
+  if (m) {
+    const t = Number(m[1]);
+    if (Number.isFinite(t)) return t;
+  }
+  return null;
+}
+
 export function canEditChatMessage(actor: User | null, msg: ChatMessage, nowMs = Date.now()): boolean {
   if (!actor || msg.senderId !== actor.id) return false;
   if (msg.messageType && msg.messageType !== 'text') return false;
-  if (!msg.createdAt) return false;
-  const created = new Date(msg.createdAt).getTime();
-  if (!Number.isFinite(created)) return false;
+  const created = chatMessageCreatedMs(msg);
+  if (created == null) return false;
   return nowMs - created <= 60 * 60 * 1000;
 }
 
@@ -2660,9 +2672,8 @@ export function editChatMessageAction(
   if (accessError) return { ok: false, error: accessError, state };
   if (msg.senderId !== actor.id) return { ok: false, error: 'يمكن تعديل رسالتك أنت فقط.', state };
   if (msg.messageType && msg.messageType !== 'text') return { ok: false, error: 'تعديل النص متاح للرسائل النصية فقط.', state };
-  if (!msg.createdAt) return { ok: false, error: 'لا يمكن تعديل هذه الرسالة الآن.', state };
-  const created = new Date(msg.createdAt).getTime();
-  if (!Number.isFinite(created) || nowMs - created > 60 * 60 * 1000) {
+  const created = chatMessageCreatedMs(msg);
+  if (created == null || nowMs - created > 60 * 60 * 1000) {
     return { ok: false, error: 'انتهت مهلة تعديل الرسالة (ساعة واحدة).', state };
   }
   const text = rawText.trim();

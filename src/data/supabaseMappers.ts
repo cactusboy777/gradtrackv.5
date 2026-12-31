@@ -296,7 +296,7 @@ export const mapChatMessageToRow = (m: ChatMessage): DbRow => ({
   sender_role: m.senderRole,
   text: m.text,
   timestamp: m.timestamp,
-  // created_at/edited_at are DB-managed (migration 007); avoid schema-cache errors before migration.
+  // created_at/edited_at DB-managed (migration 007). Not sent to avoid schema-cache errors before migration.
   message_type: m.messageType ?? 'text',
   attachment_path: dbOpt(m.attachmentPath),
   attachment_name: dbOpt(m.attachmentName),
